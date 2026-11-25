@@ -1,0 +1,151 @@
+{
+  "version": "2.0.0",
+  "principle": "Slopless Academic Monochrome. 95% Ink & Paper neutrals, optional single low-saturation accent used at most once per slide.",
+  "defaultScheme": "ink-on-white",
+  "schemes": [
+    {
+      "id": "ink-on-white",
+      "name": "Ink on White (Monochrome)",
+      "label": "잉크 화이트 (기본)",
+      "target": "가장 보편적인 대학·고교 교실 (무채색 중심, 컬러 피로 0)",
+      "wcagGrade": "AAA",
+      "tokens": {
+        "bgCanvas": "#FFFFFF",
+        "bgSurface": "#FFFFFF",
+        "bgSubtle": "#F4F4F5",
+        "textPrimary": "#111111",
+        "textSecondary": "#3F3F46",
+        "textMuted": "#71717A",
+        "borderHairline": "#E4E4E7",
+        "accent": "#18181B",
+        "accentSoft": "#F4F4F5",
+        "accentText": "#FFFFFF",
+        "questionBg": "#F7F7F8",
+        "questionBorder": "#18181B",
+        "questionText": "#18181B",
+        "answerBg": "#FFFFFF",
+        "answerBorder": "#71717A"
+      }
+    },
+    {
+      "id": "academic-paper",
+      "name": "Academic Paper",
+      "label": "학술 아이보리",
+      "target": "인문·경제·법학·인쇄 핸드아웃 (극저채도 버건디 잉크)",
+      "wcagGrade": "AAA",
+      "tokens": {
+        "bgCanvas": "#F8F6F1",
+        "bgSurface": "#FCFBF8",
+        "bgSubtle": "#EFECE4",
+        "textPrimary": "#1A1917",
+        "textSecondary": "#44403C",
+        "textMuted": "#78716C",
+        "borderHairline": "#DDD8CC",
+        "accent": "#6B2727",
+        "accentSoft": "#F2ECE9",
+        "accentText": "#FFFFFF",
+        "questionBg": "#F1EEE6",
+        "questionBorder": "#6B2727",
+        "questionText": "#6B2727",
+        "answerBg": "#FCFBF8",
+        "answerBorder": "#44403C"
+      }
+    },
+    {
+      "id": "oxford-slate",
+      "name": "Oxford Slate",
+      "label": "옥스퍼드 네이비",
+      "target": "대학 전공·이공계·생화학 (저채도 딥 네이비 잉크)",
+      "wcagGrade": "AAA",
+      "tokens": {
+        "bgCanvas": "#FAFBFC",
+        "bgSurface": "#FFFFFF",
+        "bgSubtle": "#F1F3F6",
+        "textPrimary": "#111827",
+        "textSecondary": "#374151",
+        "textMuted": "#6B7280",
+        "borderHairline": "#D8DEE6",
+        "accent": "#1E3250",
+        "accentSoft": "#EEF1F6",
+        "accentText": "#FFFFFF",
+        "questionBg": "#F3F5F8",
+        "questionBorder": "#1E3250",
+        "questionText": "#1E3250",
+        "answerBg": "#FFFFFF",
+        "answerBorder": "#4B5563"
+      }
+    },
+    {
+      "id": "botanical-mono",
+      "name": "Botanical Mono",
+      "label": "딥 포레스트 모노",
+      "target": "생명과학·생화학·고교 탐구 (저채도 딥 그린)",
+      "wcagGrade": "AAA",
+      "tokens": {
+        "bgCanvas": "#F8F9F8",
+        "bgSurface": "#FFFFFF",
+        "bgSubtle": "#EEF1EF",
+        "textPrimary": "#141A17",
+        "textSecondary": "#3B4740",
+        "textMuted": "#66736C",
+        "borderHairline": "#D6DDD8",
+        "accent": "#234236",
+        "accentSoft": "#EDF2EF",
+        "accentText": "#FFFFFF",
+        "questionBg": "#F0F3F1",
+        "questionBorder": "#234236",
+        "questionText": "#234236",
+        "answerBg": "#FFFFFF",
+        "answerBorder": "#4B5951"
+      }
+    },
+    {
+      "id": "chalkboard-dark",
+      "name": "Chalkboard Charcoal",
+      "label": "강의실 차콜 다크",
+      "target": "조명 어두운 대학 대강의실 (저자극 차콜 + 실버)",
+      "wcagGrade": "AAA",
+      "tokens": {
+        "bgCanvas": "#121417",
+        "bgSurface": "#181B20",
+        "bgSubtle": "#1F232A",
+        "textPrimary": "#ECEEF2",
+        "textSecondary": "#B3BAC6",
+        "textMuted": "#7B8494",
+        "borderHairline": "#2A303A",
+        "accent": "#9DB4D0",
+        "accentSoft": "#1C232E",
+        "accentText": "#121417",
+        "questionBg": "#1A1E24",
+        "questionBorder": "#9DB4D0",
+        "questionText": "#C5D4E6",
+        "answerBg": "#16191E",
+        "answerBorder": "#5A6373"
+      }
+    },
+    {
+      "id": "handout-bw",
+      "name": "Print Handout B&W",
+      "label": "흑백 인쇄 전용",
+      "target": "레이저 프린터·복사기 배포용 (100% 무채색)",
+      "wcagGrade": "AAA",
+      "tokens": {
+        "bgCanvas": "#FFFFFF",
+        "bgSurface": "#FFFFFF",
+        "bgSubtle": "#F2F2F2",
+        "textPrimary": "#000000",
+        "textSecondary": "#333333",
+        "textMuted": "#666666",
+        "borderHairline": "#CCCCCC",
+        "accent": "#000000",
+        "accentSoft": "#EBEBEB",
+        "accentText": "#FFFFFF",
+        "questionBg": "#F5F5F5",
+        "questionBorder": "#000000",
+        "questionText": "#000000",
+        "answerBg": "#FFFFFF",
+        "answerBorder": "#666666"
+      }
+    }
+  ]
+}

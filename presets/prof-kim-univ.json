@@ -1,0 +1,46 @@
+{
+  "presetId": "prof-kim-univ",
+  "displayName": "김교수 — 대학 전공 강의 (담백·학술형)",
+  "institution": "한국대학교 인문사회대학",
+  "level": "university",
+  "voice": {
+    "style": "univ-formal",
+    "ending": "~입니다 / ~할 수 있습니다 / 명사형 종결 혼용",
+    "addressing": "여러분",
+    "rules": [
+      "과도한 감탄사·이모지 금지",
+      "개념 정의는 학술 용어와 원어를 병기 (예: 인지 부하(Cognitive Load))",
+      "단정적 표현보다 근거 기반 서술 유지"
+    ]
+  },
+  "verbosity": "standard",
+  "question": {
+    "mode": "hook",
+    "style": "socratic-callout",
+    "label": "생각해 볼 문제",
+    "revealAnswerOnClick": true
+  },
+  "flow": {
+    "mode": "step-reveal",
+    "transition": "subtle-fade"
+  },
+  "colorScheme": "univ-navy",
+  "anchor": {
+    "logoPath": "assets/logos/univ-sample-logo.svg",
+    "logoTextFallback": "HANKUK UNIV. | Dept. of Economics",
+    "logoPosition": "top-left",
+    "showHeaderMeta": true,
+    "showCitationSlot": true,
+    "showPageNumber": true
+  },
+  "imagePolicy": {
+    "mode": "auto-generate-when-needed",
+    "stylePrompt": "clean academic editorial illustration, flat vector diagram, high contrast, minimal noise, neutral background",
+    "aspectRatio": "4:3"
+  },
+  "output": {
+    "baseDir": "./outputs/prof-kim-univ",
+    "folderPattern": "{course}/{date}-{slug}",
+    "formats": ["html", "pptx", "pdf"]
+  }
+}

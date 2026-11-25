@@ -1,0 +1,1177 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Lecture Maker — Slopless Academic Gallery (v2)</title>
+  <link rel="stylesheet" as="style" crossorigin href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" />
+  <style>
+    :root {
+      --bg-canvas: #FFFFFF;
+      --bg-surface: #FFFFFF;
+      --bg-subtle: #F4F4F5;
+      --text-primary: #111111;
+      --text-secondary: #3F3F46;
+      --text-muted: #71717A;
+      --border-hairline: #E4E4E7;
+      --accent: #18181B;
+      --accent-soft: #F4F4F5;
+      --accent-text: #FFFFFF;
+      --question-bg: #F7F7F8;
+      --question-border: #18181B;
+      --question-text: #18181B;
+      --answer-bg: #FFFFFF;
+      --answer-border: #71717A;
+      --font-sans: 'Pretendard Variable', 'Pretendard', -apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', sans-serif;
+      --font-serif: 'Noto Serif KR', Georgia, 'Times New Roman', serif;
+      --font-mono: ui-monospace, 'SFMono-Regular', Menlo, monospace;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: var(--font-sans);
+      background: #0E1014;
+      color: #E4E4E7;
+      line-height: 1.5;
+      word-break: keep-all;
+    }
+
+    /* ── Studio Control Bar ── */
+    .studio-header {
+      position: sticky; top: 0; z-index: 100;
+      background: rgba(14, 16, 20, 0.96);
+      backdrop-filter: blur(10px);
+      border-bottom: 1px solid #242730;
+      padding: 12px 28px;
+    }
+    .studio-top {
+      display: flex; align-items: center; justify-content: space-between;
+      gap: 14px; flex-wrap: wrap; margin-bottom: 10px;
+    }
+    .brand { display: flex; align-items: center; gap: 10px; }
+    .brand-tag {
+      border: 1px solid #52525B; color: #D4D4D8;
+      font-size: 11px; font-weight: 700; letter-spacing: 0.06em;
+      padding: 2px 7px; text-transform: uppercase;
+    }
+    .brand h1 { font-size: 16px; font-weight: 700; color: #FAFAFA; }
+    .brand span.sub { font-size: 12px; color: #A1A1AA; }
+
+    .studio-controls { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+    .ctrl-group {
+      display: flex; align-items: center; gap: 5px;
+      background: #171920; border: 1px solid #272A35;
+      border-radius: 4px; padding: 4px 9px;
+    }
+    .ctrl-label {
+      font-size: 10.5px; font-weight: 700; color: #A1A1AA;
+      text-transform: uppercase; letter-spacing: 0.05em; margin-right: 4px;
+    }
+    .pill-btn {
+      background: transparent; border: 1px solid transparent;
+      color: #D4D4D8; font-size: 12px; font-weight: 500;
+      padding: 4px 8px; border-radius: 3px; cursor: pointer; font-family: inherit;
+    }
+    .pill-btn:hover { background: #262934; color: #fff; }
+    .pill-btn.active { background: #FAFAFA; color: #09090B; font-weight: 700; }
+    .pill-btn.anchor-active { background: #DC2626; color: #fff; font-weight: 700; }
+
+    .swatch-btn {
+      width: 20px; height: 20px; border-radius: 50%;
+      border: 1.5px solid #52525B; cursor: pointer;
+    }
+    .swatch-btn.active { border-color: #FFFFFF; box-shadow: 0 0 0 2px #71717A; }
+
+    /* ── Main Layout ── */
+    .container { max-width: 1480px; margin: 0 auto; padding: 24px 28px 80px; }
+    .section-head {
+      display: flex; align-items: flex-end; justify-content: space-between;
+      flex-wrap: wrap; gap: 12px; margin: 36px 0 16px;
+      padding-bottom: 10px; border-bottom: 1px solid #242730;
+    }
+    .section-head:first-child { margin-top: 4px; }
+    .section-head h2 { font-size: 18px; font-weight: 700; color: #FAFAFA; }
+    .section-head p { font-size: 13px; color: #A1A1AA; }
+
+    .preset-strip {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 12px; background: #14161C; border: 1px solid #242730;
+      padding: 14px 18px; margin-bottom: 24px;
+    }
+    .preset-strip .k { font-size: 10.5px; color: #A1A1AA; text-transform: uppercase; letter-spacing: 0.05em; }
+    .preset-strip .v { font-size: 13px; color: #F4F4F5; font-weight: 600; margin-top: 2px; }
+    .preset-strip code { font-family: var(--font-mono); font-size: 11.5px; color: #D4D4D8; background: #1F222C; padding: 2px 5px; }
+
+    /* ── Color Scheme Cards ── */
+    .scheme-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(215px, 1fr)); gap: 12px; }
+    .scheme-card {
+      background: #14161C; border: 1px solid #262934; padding: 13px;
+      cursor: pointer; transition: border-color 0.15s;
+    }
+    .scheme-card:hover { border-color: #71717A; }
+    .scheme-card.active { border-color: #FAFAFA; }
+    .scheme-bar { display: flex; height: 28px; border: 1px solid #2E3240; margin-bottom: 9px; }
+    .scheme-bar span { flex: 1; }
+    .scheme-card .name { font-size: 13.5px; font-weight: 700; color: #FAFAFA; }
+    .scheme-card .desc { font-size: 11.5px; color: #A1A1AA; margin-top: 2px; }
+
+    /* ── Side-by-Side Density Comparison (Sparse vs Dense) ── */
+    .compare-two {
+      display: grid; grid-template-columns: 1fr 1fr; gap: 20px;
+    }
+    @media (max-width: 1024px) { .compare-two { grid-template-columns: 1fr; } }
+
+    /* ── Filter Tabs & Gallery Grid ── */
+    .filter-tabs { display: flex; gap: 6px; flex-wrap: wrap; }
+    .filter-tab {
+      background: #171920; border: 1px solid #2A2D38; color: #D4D4D8;
+      padding: 5px 12px; font-size: 12px; font-weight: 600; cursor: pointer; font-family: inherit;
+    }
+    .filter-tab.active { background: #FAFAFA; color: #09090B; border-color: #FAFAFA; }
+
+    .gallery-grid {
+      display: grid; grid-template-columns: repeat(auto-fill, minmax(440px, 1fr)); gap: 20px;
+    }
+    .layout-card {
+      background: #14161C; border: 1px solid #262934;
+      display: flex; flex-direction: column;
+    }
+    .layout-card-head {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 10px 14px; border-bottom: 1px solid #22252F; gap: 8px;
+    }
+    .layout-id {
+      font-size: 11px; font-weight: 700; color: #D4D4D8;
+      border: 1px solid #3F3F46; padding: 1px 6px; font-family: var(--font-mono);
+    }
+    .layout-title { font-size: 13px; font-weight: 700; color: #F4F4F5; flex: 1; }
+    .expand-btn {
+      background: transparent; border: 1px solid #3F3F46; color: #E4E4E7;
+      font-size: 11px; font-weight: 600; padding: 3px 8px; cursor: pointer; font-family: inherit;
+    }
+    .expand-btn:hover { background: #27272A; }
+    .layout-card-foot {
+      padding: 9px 14px; font-size: 11.5px; color: #A1A1AA;
+      display: flex; align-items: center; justify-content: space-between;
+      border-top: 1px solid #22252F;
+    }
+    .badge-mini {
+      font-size: 10.5px; padding: 2px 6px; border: 1px solid #3F3F46; color: #D4D4D8;
+    }
+
+    /* ── 16:9 Slide Viewport ── */
+    .slide-stage-wrap {
+      position: relative; width: 100%; aspect-ratio: 16 / 9;
+      background: var(--bg-canvas); overflow: hidden; cursor: pointer;
+    }
+    .slide-canvas {
+      position: absolute; top: 0; left: 0;
+      width: 1920px; height: 1080px;
+      transform-origin: top left;
+      background: var(--bg-canvas); color: var(--text-primary);
+      font-family: var(--font-sans); overflow: hidden;
+    }
+
+    /* ── Fixed Master Anchors (Slopless Monochrome Header/Footer) ── */
+    .m-logo {
+      position: absolute; left: 72px; top: 44px; width: 520px; height: 40px;
+      display: flex; align-items: center; gap: 14px;
+      font-size: 20px; font-weight: 700; letter-spacing: -0.01em;
+      color: var(--text-primary);
+    }
+    .m-logo .sep { color: var(--border-hairline); font-weight: 400; }
+    .m-logo .dept { color: var(--text-muted); font-weight: 500; }
+    .m-header-meta {
+      position: absolute; right: 72px; top: 44px; width: 680px; height: 40px;
+      display: flex; align-items: center; justify-content: flex-end;
+      font-size: 19px; font-weight: 500; color: var(--text-muted);
+    }
+    .m-header-rule {
+      position: absolute; left: 72px; right: 72px; top: 100px;
+      height: 1px; background: var(--border-hairline);
+    }
+    .m-safe-box {
+      position: absolute; left: 72px; top: 128px; width: 1776px; height: 850px;
+      display: flex; flex-direction: column;
+    }
+    .m-footer-rule {
+      position: absolute; left: 72px; right: 72px; top: 998px;
+      height: 1px; background: var(--border-hairline);
+    }
+    .m-citation {
+      position: absolute; left: 72px; top: 1012px; width: 1480px; height: 36px;
+      display: flex; align-items: center;
+      font-size: 17px; color: var(--text-muted);
+    }
+    .m-page {
+      position: absolute; right: 72px; top: 1012px; width: 200px; height: 36px;
+      display: flex; align-items: center; justify-content: flex-end;
+      font-size: 18px; font-weight: 600; color: var(--text-muted);
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* ── Anchor Overlay Guides ── */
+    .show-anchors .m-logo,
+    .show-anchors .m-header-meta,
+    .show-anchors .m-citation,
+    .show-anchors .m-page {
+      outline: 3px dashed #DC2626; background: rgba(220, 38, 38, 0.06);
+    }
+    .show-anchors .m-safe-box {
+      outline: 3px dashed #2563EB; background: rgba(37, 99, 235, 0.03);
+    }
+    .anchor-tag {
+      display: none; position: absolute; font-size: 14px; font-weight: 700;
+      padding: 2px 7px; z-index: 50; pointer-events: none;
+    }
+    .show-anchors .anchor-tag { display: inline-block; }
+    .tag-logo { left: 72px; top: 10px; background: #DC2626; color: #fff; }
+    .tag-safe { left: 72px; top: 104px; background: #2563EB; color: #fff; }
+    .tag-cite { left: 72px; top: 970px; background: #DC2626; color: #fff; }
+
+    /* ── Slide Typography (Slopless Editorial) ── */
+    .s-body-center {
+      flex: 1; display: flex; flex-direction: column; justify-content: center;
+    }
+    .s-section-num {
+      font-size: 20px; font-weight: 600; color: var(--text-muted);
+      margin-bottom: 10px; letter-spacing: 0.01em;
+    }
+    .s-title {
+      font-size: 48px; font-weight: 800; line-height: 1.2;
+      letter-spacing: -0.025em; color: var(--text-primary);
+      margin-bottom: 20px;
+    }
+    .s-lead { font-size: 27px; line-height: 1.5; color: var(--text-secondary); }
+    .s-body { font-size: 25px; line-height: 1.55; color: var(--text-secondary); }
+    .s-body-dense { font-size: 21px; line-height: 1.48; color: var(--text-secondary); }
+
+    .s-rule-top { border-top: 2px solid var(--text-primary); padding-top: 22px; }
+    .s-rule-thin { border-top: 1px solid var(--border-hairline); padding-top: 20px; }
+    .s-rule-accent { border-top: 2px solid var(--accent); padding-top: 22px; }
+
+    .s-list { list-style: none; display: flex; flex-direction: column; gap: 16px; }
+    .s-list li {
+      font-size: 25px; line-height: 1.5; color: var(--text-primary);
+      padding-left: 22px; position: relative;
+    }
+    .s-list li::before {
+      content: "–"; position: absolute; left: 0; top: 0;
+      color: var(--text-muted); font-weight: 700;
+    }
+
+    /* Verbosity / Notation Mode Adaptation */
+    .v-dense { display: block; font-size: 21px; color: var(--text-muted); margin-top: 6px; line-height: 1.45; }
+    .mode-prose { display: none; }
+    .mode-shorthand { display: block; }
+    body[data-verbosity="prose"] .mode-prose { display: block; }
+    body[data-verbosity="prose"] .mode-shorthand { display: none; }
+
+    /* Cloze (Blank Fill-in) Styling */
+    .cloze {
+      display: inline-block;
+      border-bottom: 2px solid var(--accent);
+      padding: 0 8px;
+      font-weight: 800;
+      color: var(--accent);
+      transition: all 0.2s ease;
+    }
+    body[data-verbosity="cloze"] .cloze {
+      color: transparent;
+      background: var(--bg-subtle);
+      min-width: 110px;
+      text-align: center;
+      cursor: pointer;
+      user-select: none;
+    }
+    body[data-verbosity="cloze"] .cloze.revealed {
+      color: var(--accent);
+      background: transparent;
+    }
+
+    /* Notation Chain (Arrow Flow) */
+    .chain {
+      display: flex; flex-wrap: wrap; align-items: center; gap: 16px;
+      font-size: 28px; font-weight: 700; color: var(--text-primary);
+    }
+    .chain-node {
+      border: 1px solid var(--border-hairline);
+      background: var(--bg-subtle);
+      padding: 12px 22px;
+    }
+    .chain-node.key {
+      border-color: var(--accent);
+      color: var(--accent);
+      background: var(--accent-soft);
+    }
+    .chain-arrow { color: var(--text-muted); font-weight: 400; font-size: 26px; }
+
+    /* Outline Tree (Non-Prose Hierarchy) */
+    .outline { list-style: none; display: flex; flex-direction: column; gap: 18px; }
+    .outline > li { font-size: 26px; font-weight: 700; color: var(--text-primary); }
+    .outline .sub {
+      display: flex; flex-direction: column; gap: 6px;
+      margin-top: 8px; padding-left: 22px; border-left: 1px solid var(--border-hairline);
+      font-size: 21px; font-weight: 500; color: var(--text-secondary);
+    }
+
+    /* Question & Answer (Monochrome Editorial) */
+    .q-band {
+      background: var(--question-bg);
+      border-top: 2px solid var(--question-border);
+      border-bottom: 1px solid var(--border-hairline);
+      padding: 24px 32px;
+    }
+    .q-band .q-tag {
+      font-size: 18px; font-weight: 700; color: var(--question-text);
+      margin-bottom: 8px; letter-spacing: 0.02em;
+    }
+    .q-band .q-text {
+      font-size: 28px; font-weight: 700; color: var(--text-primary); line-height: 1.4;
+    }
+    body[data-question="off"] .q-conditional { display: none !important; }
+    body[data-question="hook"] .q-active-only { display: none !important; }
+
+    .ans-band {
+      background: var(--answer-bg);
+      border-top: 1px solid var(--text-primary);
+      border-bottom: 1px solid var(--border-hairline);
+      padding: 28px 32px;
+      transition: opacity 0.3s ease, filter 0.3s ease;
+    }
+    .ans-band.masked { opacity: 0.12; filter: blur(8px); }
+
+    /* Media Slot */
+    .media-slot {
+      background: var(--bg-subtle);
+      border: 1px solid var(--border-hairline);
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      position: relative; overflow: hidden; padding: 24px;
+    }
+    .media-caption {
+      position: absolute; bottom: 14px; left: 16px; right: 16px;
+      font-size: 16px; color: var(--text-muted); text-align: left;
+      border-top: 1px solid var(--border-hairline); padding-top: 8px;
+    }
+
+    /* Flow Animation */
+    .flow-step { transition: opacity 0.4s ease, transform 0.4s cubic-bezier(0.22, 1, 0.36, 1); }
+    .flow-hidden { opacity: 0 !important; transform: translateY(20px) !important; }
+    body[data-flow="cinematic"] .flow-hidden { transform: translateX(-28px) !important; }
+
+    /* Modal */
+    .modal-backdrop {
+      position: fixed; inset: 0; background: rgba(6, 8, 12, 0.9);
+      z-index: 500; display: none; align-items: center; justify-content: center;
+      flex-direction: column; gap: 12px; padding: 24px;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal-toolbar {
+      display: flex; align-items: center; justify-content: space-between;
+      width: min(1240px, 94vw); color: #F4F4F5;
+    }
+    .modal-stage {
+      width: min(1240px, 94vw); aspect-ratio: 16 / 9;
+      position: relative; overflow: hidden; box-shadow: 0 24px 60px rgba(0,0,0,0.65);
+    }
+  </style>
+</head>
+<body data-verbosity="shorthand" data-question="active" data-flow="step-reveal">
+
+  <header class="studio-header">
+    <div class="studio-top">
+      <div class="brand">
+        <span class="brand-tag">v2 Slopless</span>
+        <h1>Lecture Maker — 학술·수업 교안 컴포넌트 갤러리</h1>
+        <span class="sub">95% 무채색 잉크&amp;페이퍼 · 과목별(생화학/경제학/고교) · 분량별(적음/긴 내용) 실전 테스트</span>
+      </div>
+      <div style="display:flex; gap:8px;">
+        <button class="pill-btn" id="btnReplayFlow">▶ Flow 재생</button>
+        <button class="pill-btn" id="btnToggleAnchors">⊞ 앵커 가이드</button>
+      </div>
+    </div>
+
+    <div class="studio-controls">
+      <div class="ctrl-group">
+        <span class="ctrl-label">과목 / Preset</span>
+        <button class="pill-btn active" data-subject="biochem">생화학 (고밀도 대학)</button>
+        <button class="pill-btn" data-subject="econ">경제학 (대학 전공)</button>
+        <button class="pill-btn" data-subject="highschool">고교 통합사회</button>
+      </div>
+
+      <div class="ctrl-group">
+        <span class="ctrl-label">Color</span>
+        <button class="swatch-btn active" data-scheme="ink-on-white" title="잉크 화이트 (무채색)" style="background:linear-gradient(135deg,#FFFFFF 50%,#18181B 50%)"></button>
+        <button class="swatch-btn" data-scheme="academic-paper" title="학술 아이보리" style="background:linear-gradient(135deg,#F8F6F1 50%,#6B2727 50%)"></button>
+        <button class="swatch-btn" data-scheme="oxford-slate" title="옥스퍼드 네이비" style="background:linear-gradient(135deg,#FAFBFC 50%,#1E3250 50%)"></button>
+        <button class="swatch-btn" data-scheme="botanical-mono" title="딥 포레스트 모노" style="background:linear-gradient(135deg,#F8F9F8 50%,#234236 50%)"></button>
+        <button class="swatch-btn" data-scheme="chalkboard-dark" title="강의실 차콜 다크" style="background:linear-gradient(135deg,#121417 50%,#9DB4D0 50%)"></button>
+        <button class="swatch-btn" data-scheme="handout-bw" title="흑백 인쇄 전용" style="background:linear-gradient(135deg,#FFFFFF 50%,#000000 50%)"></button>
+      </div>
+
+      <div class="ctrl-group">
+        <span class="ctrl-label">표기 방식</span>
+        <button class="pill-btn active" data-verbosity-btn="shorthand">개조식·기호 (기본)</button>
+        <button class="pill-btn" data-verbosity-btn="cloze">빈칸 Cloze (클릭 공개)</button>
+        <button class="pill-btn" data-verbosity-btn="prose">서술형 (교재용)</button>
+      </div>
+
+      <div class="ctrl-group">
+        <span class="ctrl-label">Question</span>
+        <button class="pill-btn" data-question-btn="off">Off</button>
+        <button class="pill-btn" data-question-btn="hook">Hook</button>
+        <button class="pill-btn active" data-question-btn="active">Active</button>
+      </div>
+
+      <div class="ctrl-group">
+        <span class="ctrl-label">Flow</span>
+        <button class="pill-btn" data-flow-btn="static">Static</button>
+        <button class="pill-btn active" data-flow-btn="step-reveal">Step-Reveal</button>
+        <button class="pill-btn" data-flow-btn="cinematic">Cinematic</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- Active Preset Info -->
+    <div class="preset-strip">
+      <div><div class="k">Active Preset</div><div class="v" id="pName"></div></div>
+      <div><div class="k">어투 (Voice)</div><div class="v" id="pVoice"></div></div>
+      <div><div class="k">로고 앵커 (Fixed)</div><div class="v" id="pLogo"></div></div>
+      <div><div class="k">출력 저장 경로</div><div class="v"><code id="pOutput"></code></div></div>
+    </div>
+
+    <!-- Section 1: Low-saturation Monochrome Color Schemes -->
+    <div class="section-head">
+      <div>
+        <h2>1. 절제된 학술 컬러 스킴 (6종)</h2>
+        <p>알록달록한 배색을 완전히 배제했습니다. 기본값은 완전 무채색 <strong>잉크 화이트</strong>이며, 유채색 스킴도 극저채도 1색만 사용합니다.</p>
+      </div>
+    </div>
+    <div class="scheme-grid" id="schemeGrid"></div>
+
+    <!-- Section 2: Non-Prose Shorthand vs Dense Comparison -->
+    <div class="section-head">
+      <div>
+        <h2>2. 문장 대신 쓰는 실전 표기 — 인과 화살표·기호·계층 개조식 (Shorthand &amp; Cloze)</h2>
+        <p>실제 대학·고교 교안은 줄글 대신 <strong>인과 화살표(→ ↑ ↓) · 부호(+/−) · 계층 개조식 · 빈칸(Cloze)</strong>을 씁니다. 상단 <strong>표기 방식</strong>에서 <code>빈칸 Cloze</code>를 눌러 빈칸을 클릭해 보세요.</p>
+      </div>
+    </div>
+    <div class="compare-two" id="densityCompare"></div>
+
+    <!-- Section 3: Full Subject-Aware Layout Gallery -->
+    <div class="section-head">
+      <div>
+        <h2>3. 과목별 실전 레이아웃 갤러리 (12종 핵심 슬롯)</h2>
+        <p>상단 <strong>과목(생화학 / 경제학 / 고교)</strong>과 <strong>Verbosity(Sparse / Standard / Dense)</strong>를 눌러 실제 수업 교안이 어떻게 변하는지 확인하세요.</p>
+      </div>
+      <div class="filter-tabs" id="filterTabs">
+        <button class="filter-tab active" data-cat="all">전체 (12)</button>
+        <button class="filter-tab" data-cat="structure">구조·전환 (2)</button>
+        <button class="filter-tab" data-cat="explain">개념·비교·경로 (4)</button>
+        <button class="filter-tab" data-cat="academic">수식·표·원문 (3)</button>
+        <button class="filter-tab" data-cat="visual">도판·발문·요약 (3)</button>
+      </div>
+    </div>
+    <div class="gallery-grid" id="galleryGrid"></div>
+  </main>
+
+  <div class="modal-backdrop" id="modalBackdrop">
+    <div class="modal-toolbar">
+      <div>
+        <strong id="modalTitle" style="font-size:15px;"></strong>
+        <span style="font-size:12px; color:#A1A1AA; margin-left:10px;">클릭하여 Step-Reveal / 정답 공개 테스트</span>
+      </div>
+      <div style="display:flex; gap:8px;">
+        <button class="pill-btn" id="btnModalReveal">▶ 다음 단계</button>
+        <button class="pill-btn" id="btnModalClose" style="border-color:#52525B;">✕ 닫기 (ESC)</button>
+      </div>
+    </div>
+    <div class="modal-stage" id="modalStage"></div>
+  </div>
+
+  <script>
+    const SCHEMES = {
+      "ink-on-white": {
+        label: "잉크 화이트 (기본)", target: "무채색 중심 · 컬러 피로 0",
+        tokens: { bgCanvas:"#FFFFFF", bgSurface:"#FFFFFF", bgSubtle:"#F4F4F5", textPrimary:"#111111", textSecondary:"#3F3F46", textMuted:"#71717A", borderHairline:"#E4E4E7", accent:"#18181B", accentSoft:"#F4F4F5", accentText:"#FFFFFF", questionBg:"#F7F7F8", questionBorder:"#18181B", questionText:"#18181B", answerBg:"#FFFFFF", answerBorder:"#71717A" }
+      },
+      "academic-paper": {
+        label: "학술 아이보리", target: "인문·경제·인쇄 겸용 (저채도 버건디)",
+        tokens: { bgCanvas:"#F8F6F1", bgSurface:"#FCFBF8", bgSubtle:"#EFECE4", textPrimary:"#1A1917", textSecondary:"#44403C", textMuted:"#78716C", borderHairline:"#DDD8CC", accent:"#6B2727", accentSoft:"#F2ECE9", accentText:"#FFFFFF", questionBg:"#F1EEE6", questionBorder:"#6B2727", questionText:"#6B2727", answerBg:"#FCFBF8", answerBorder:"#44403C" }
+      },
+      "oxford-slate": {
+        label: "옥스퍼드 네이비", target: "대학 전공·이공계 (딥 네이비 잉크)",
+        tokens: { bgCanvas:"#FAFBFC", bgSurface:"#FFFFFF", bgSubtle:"#F1F3F6", textPrimary:"#111827", textSecondary:"#374151", textMuted:"#6B7280", borderHairline:"#D8DEE6", accent:"#1E3250", accentSoft:"#EEF1F6", accentText:"#FFFFFF", questionBg:"#F3F5F8", questionBorder:"#1E3250", questionText:"#1E3250", answerBg:"#FFFFFF", answerBorder:"#4B5563" }
+      },
+      "botanical-mono": {
+        label: "딥 포레스트 모노", target: "생명과학·생화학·탐구 (딥 그린)",
+        tokens: { bgCanvas:"#F8F9F8", bgSurface:"#FFFFFF", bgSubtle:"#EEF1EF", textPrimary:"#141A17", textSecondary:"#3B4740", textMuted:"#66736C", borderHairline:"#D6DDD8", accent:"#234236", accentSoft:"#EDF2EF", accentText:"#FFFFFF", questionBg:"#F0F3F1", questionBorder:"#234236", questionText:"#234236", answerBg:"#FFFFFF", answerBorder:"#4B5951" }
+      },
+      "chalkboard-dark": {
+        label: "강의실 차콜 다크", target: "조명 어두운 대강의실 (차콜+실버)",
+        tokens: { bgCanvas:"#121417", bgSurface:"#181B20", bgSubtle:"#1F232A", textPrimary:"#ECEEF2", textSecondary:"#B3BAC6", textMuted:"#7B8494", borderHairline:"#2A303A", accent:"#9DB4D0", accentSoft:"#1C232E", accentText:"#121417", questionBg:"#1A1E24", questionBorder:"#9DB4D0", questionText:"#C5D4E6", answerBg:"#16191E", answerBorder:"#5A6373" }
+      },
+      "handout-bw": {
+        label: "흑백 인쇄 전용", target: "복사기·레이저 프린터 100% B&W",
+        tokens: { bgCanvas:"#FFFFFF", bgSurface:"#FFFFFF", bgSubtle:"#F2F2F2", textPrimary:"#000000", textSecondary:"#333333", textMuted:"#666666", borderHairline:"#CCCCCC", accent:"#000000", accentSoft:"#EBEBEB", accentText:"#FFFFFF", questionBg:"#F5F5F5", questionBorder:"#000000", questionText:"#000000", answerBg:"#FFFFFF", answerBorder:"#666666" }
+      }
+    };
+
+    const SUBJECTS = {
+      biochem: {
+        presetName: "이교수 — 생화학 I (고밀도 대학 전공)",
+        voice: "명사형·건조한 학술체 (~한다 / ~로 촉매된다, 영문 효소명 병기)",
+        org: "HANKUK UNIV.", dept: "생명과학부 · 생화학 I",
+        headerMeta: "Ch. 14 해당과정과 포도당신생합성 · 6주차",
+        citation: "Nelson & Cox, Lehninger Principles of Biochemistry (8th ed.), Ch. 14, pp. 529–556.",
+        qLabel: "생각해 볼 문제",
+        output: "./outputs/prof-lee-biochem/biochem1/06-glycolysis/",
+        coverTitle: "해당과정(Glycolysis)의<br/>반응 경로와 알로스테릭 조절",
+        coverSub: "포도당 1분자의 피루브산 산화 과정과 3대 비가역 조절 효소(HK, PFK-1, PK)의 에너지 수지 분석",
+        heroTitle: "해당과정의 속도는 <span style='border-bottom:2px solid var(--accent);'>PFK-1(포스포프럭토키나아제-1)</span>이 결정합니다.",
+        heroSub: "Fructose-6-phosphate를 Fructose-1,6-bisphosphate로 인산화하는 제3단계는 해당과정 고유의 첫 비가역 단계(Committed Step)입니다.",
+        heroDense: "세포 내 에너지 수준이 높을 때(고농도 ATP·Citrate) PFK-1은 알로스테릭 저해를 받으며, 반대로 AMP와 Fructose-2,6-bisphosphate는 강력한 활성인자로 작용하여 ATP 저해를 해제합니다.",
+        compareTitle: "준비기(Preparatory Phase) vs 회수기(Payoff Phase)",
+        cLeft: { h: "준비기 (1–5단계)", items: [
+          ["ATP 2분자 소비", "Hexokinase(1단계)와 PFK-1(3단계)에서 인산기 전이"],
+          ["6탄당 → 3탄당 분해", "Aldolase가 F-1,6-BP를 GAP + DHAP로 절단"],
+          ["DHAP의 이성질화", "Triose phosphate isomerase에 의해 GAP 2분자로 통합"]
+        ]},
+        cRight: { h: "회수기 (6–10단계)", items: [
+          ["ATP 4분자 생성 (기질수준 인산화)", "PGK(7단계)와 Pyruvate kinase(10단계)에서 각 2분자"],
+          ["NADH 2분자 생성", "GAPDH(6단계)에서 산화적 인산화와 짝지음"],
+          ["순 에너지 수지", "포도당 1분자당 순수 2 ATP + 2 NADH + 2 Pyruvate"]
+        ]},
+        stepsTitle: "해당과정 3대 비가역 조절 단계 (ΔG'° ≪ 0)",
+        steps: [
+          ["01 · 제1단계", "Hexokinase", "Glucose → G6P (ΔG = −33.4 kJ/mol). 생성물 G6P에 의한 되먹임 저해."],
+          ["02 · 제3단계", "PFK-1 (핵심)", "F6P → F-1,6-BP (ΔG = −22.2 kJ/mol). ATP·Citrate 저해 / AMP·F-2,6-BP 활성."],
+          ["03 · 제10단계", "Pyruvate Kinase", "PEP → Pyruvate (ΔG = −16.7 kJ/mol). F-1,6-BP에 의한 앞먹임 활성화(Feed-forward)."]
+        ],
+        tableTitle: "해당과정 주요 조절 효소의 알로스테릭 조절인자",
+        tableHead: ["효소 (단계)", "활성화 인자 (+)", "저해 인자 (−)", "생리적 의미"],
+        tableRows: [
+          ["Hexokinase IV (Glucokinase)", "고농도 포도당 (높은 Km)", "Fructose-6-P (핵 내 격리)", "간에서 식후 혈당 완충"],
+          ["PFK-1 (제3단계)", "AMP, ADP, F-2,6-BP", "ATP, Citrate, 낮은 pH", "세포 에너지 상태의 핵심 센서", true],
+          ["Pyruvate Kinase (제10단계)", "Fructose-1,6-BP", "ATP, Acetyl-CoA, Alanine", "전구체 과잉 시 하류 촉진"]
+        ],
+        formulaTitle: "효소 반응 속도론: Michaelis–Menten 방정식",
+        formulaMain: "v₀ = (Vmax · [S]) / (Km + [S])",
+        formulaSub: "초기 반응속도 v₀ = ½ Vmax 일 때, 기질 농도 [S] = Km",
+        formulaVars: [
+          ["Km (미카엘리스 상수)", "효소-기질 친화도의 역지표. Hexokinase I(0.05 mM) vs Glucokinase(10 mM)"],
+          ["kcat (전환수)", "효소 1분자가 단위 시간당 전환하는 기질 분자 수 (kcat = Vmax / [E]t)"],
+          ["kcat / Km", "촉매 효율(Catalytic efficiency). 확산 한계(10⁸–10⁹ M⁻¹s⁻¹)에 근접할수록 완전 효소"]
+        ],
+        quoteText: "“효소는 반응의 평형 상수(Keq)를 바꾸지 않는다. 오직 전이 상태(Transition State)를 안정화하여 활성화 에너지 장벽(ΔG‡)을 낮출 뿐이다.”",
+        quoteSrc: "— Linus Pauling (1946), Molecular Architecture and Biological Reactions",
+        quotePoints: [
+          "열역학적 자발성(ΔG)은 불변, 반응 속도(k)만 10⁶–10¹⁷배 가속",
+          "활성 부위는 기질보다 전이 상태 구조에 더 상보적으로 결합",
+          "전이 상태 유사체(Transition-state analog)가 강력한 효소 저해제로 쓰이는 근거"
+        ],
+        qMain: "암세포는 산소가 충분한 환경에서도 산화적 인산화 대신 해당과정을 과도하게 활성화합니다(Warburg Effect). ATP 수율이 1/16에 불과한데도 왜 이 경로를 선호할까요?",
+        qAns: "빠른 세포 분열에는 ATP뿐만 아니라 핵산·지질·아미노산 합성을 위한 탄소 골격(G6P → 오탄당 인산경로, 3-PG → 세린 합성)이 대량으로 필요하기 때문입니다.",
+        qAnsExtra: "또한 해당과정은 미토콘드리아 산화적 인산화보다 단위 시간당 ATP 생산 속도(Flux)가 훨씬 빠릅니다.",
+        takeaways: [
+          "해당과정은 세포질에서 산소 없이 포도당을 피루브산 2분자로 분해하며 순수 2 ATP와 2 NADH를 생산한다.",
+          "ΔG가 크게 음수인 3단계(HK, PFK-1, PK)가 전체 유속을 통제하며, 특히 PFK-1이 결정적 관문이다.",
+          "간과 근육은 동위효소(Isozyme)와 F-2,6-BP 조절을 통해 전신 혈당 유지와 국소 ATP 공급을 분담한다."
+        ]
+      },
+      econ: {
+        presetName: "김교수 — 미시경제학 원론 (대학 전공)",
+        voice: "담백한 학술 강의체 (~입니다 / ~할 수 있습니다, 원어 병기)",
+        org: "HANKUK UNIV.", dept: "경제학과 · 미시경제학",
+        headerMeta: "4주차 · 시장 실패와 외부효과",
+        citation: "Mankiw, N. G. (2024). Principles of Economics (10th ed.), Ch. 10–11.",
+        qLabel: "생각해 볼 문제",
+        output: "./outputs/prof-kim-econ/micro101/04-externality/",
+        coverTitle: "시장 실패와<br/>공공재의 경제학",
+        coverSub: "외부효과(Externality)와 무임승차 문제를 중심으로 본 가격 기구의 한계와 정책 개입",
+        heroTitle: "외부효과란 한 주체의 행위가 <span style='border-bottom:2px solid var(--accent);'>시장 가격을 거치지 않고</span> 제3자에게 영향을 미치는 현상입니다.",
+        heroSub: "영향 그 자체가 아니라 적절한 보상이나 비용 지불이 시장 안에서 이루어지지 않는다는 점이 핵심입니다.",
+        heroDense: "이로 인해 사적 한계비용(PMC)과 사회적 한계비용(SMC) 사이에 괴리가 발생하며, 완전경쟁 균형(Qm)은 사회적 최적 생산량(Q*)에서 이탈하여 사중손실(DWL)을 초래합니다.",
+        compareTitle: "긍정적 외부효과 vs 부정적 외부효과",
+        cLeft: { h: "긍정적 외부효과 (외부경제)", items: [
+          ["제3자에게 대가 없는 편익 제공", "사회적 편익(SMB) > 사적 편익(PMB)"],
+          ["시장 균형에서 과소 생산", "사회적 최적 Q*보다 적게 거래됨"],
+          ["교정 수단", "보조금 지급, 세제 혜택, 공공 투자 (예방접종·기초연구)"]
+        ]},
+        cRight: { h: "부정적 외부효과 (외부불경제)", items: [
+          ["제3자에게 보상 없는 비용 전가", "사회적 비용(SMC) > 사적 비용(PMC)"],
+          ["시장 균형에서 과다 생산", "사회적 최적 Q*보다 많이 생산됨"],
+          ["교정 수단", "피구세(환경세), 배출권 거래제 (대기오염·혼잡)"]
+        ]},
+        stepsTitle: "외부효과 교정을 위한 3가지 제도적 접근",
+        steps: [
+          ["01 · 직접 규제", "명령·통제 방식", "오염 배출 상한선 설정 및 금지. 집행은 명확하나 기업별 한계저감비용 차이를 반영하기 어려움."],
+          ["02 · 시장 기반", "피구세 & 배출권", "외부비용만큼 조세를 부과하거나 배출권 거래 허용. 최소 비용으로 목표 감축량 달성."],
+          ["03 · 사적 해결", "코즈의 정리", "재산권이 명확하고 거래비용이 0이면 당사자 간 자발적 협상으로 최적 배분 도달."]
+        ],
+        tableTitle: "배제성과 경합성에 따른 재화의 4가지 유형",
+        tableHead: ["구분", "경합성 있음 (Rival)", "경합성 없음 (Non-rival)", "대표적 시장 문제"],
+        tableRows: [
+          ["배제성 있음", "사적 재화 (의류, 식료품)", "클럽재 (OTT, 유료도로)", "독점·가격차별"],
+          ["배제성 없음", "공유자원 (공해상 어족자원)", "공공재 (국방, 치안, 가로등)", "공유지의 비극 / 무임승차", true]
+        ],
+        formulaTitle: "사회적 최적 조건과 피구세(Pigouvian Tax)",
+        formulaMain: "SMC(Q*) = PMC(Q*) + MEC(Q*) = SMB(Q*)",
+        formulaSub: "외부비용 내부화를 위한 최적 조세율 t* = MEC(Q*)",
+        formulaVars: [
+          ["PMC", "생산자가 직접 부담하는 사적 한계비용"],
+          ["MEC", "제3자에게 전가되는 외부 한계비용"],
+          ["t*", "사적 비용 곡선을 사회적 비용 곡선으로 일치시키는 단위당 세율"]
+        ],
+        quoteText: "“거래비용이 0이라면, 재산권이 어느 쪽에 부여되든 당사자 간의 자발적 협상을 통해 사회적 최적 배분에 도달할 수 있다.”",
+        quoteSrc: "— Ronald H. Coase (1960), The Problem of Social Cost",
+        quotePoints: [
+          "전제 조건: 거래비용(탐색·협상·집행 비용) = 0, 명확한 재산권",
+          "함의: 정부 개입 없이도 사적 협상으로 외부효과 내부화 가능",
+          "현실적 한계: 다수 피해자가 분산되어 있을수록 협상 비용이 급증"
+        ],
+        qMain: "등대(Lighthouse)는 오랫동안 교과서에서 '순수 공공재'의 대표 사례로 꼽혔습니다. 정말 민간 기업은 등대를 운영할 수 없을까요?",
+        qAns: "로널드 코즈(1974)의 역사 연구에 따르면, 17~19세기 영국에서는 항구 입항세와 연계해 민간이 등대를 건설·운영했습니다.",
+        qAnsExtra: "즉, 기술과 제도 설계에 따라 '비배제성'은 고정된 물리적 속성이 아니라 변화할 수 있습니다.",
+        takeaways: [
+          "외부효과는 사적 비용·편익과 사회적 비용·편익의 괴리에서 발생한다.",
+          "공공재는 비배제성과 비경합성 때문에 시장에 맡기면 과소 공급된다.",
+          "정책 수단(규제·조세·배출권·협상)은 거래비용과 정보 비대칭을 고려해 선택한다."
+        ]
+      },
+      highschool: {
+        presetName: "박선생님 — 고교 통합사회 (친근·발문 중심)",
+        voice: "친근한 구어체 (~해요 / ~해 볼까요?, 성취기준 병기)",
+        org: "서울미래고등학교", dept: "1학년 통합사회",
+        headerMeta: "Ⅴ. 시장 경제와 금융 · 2차시",
+        citation: "교과서 p.142–145 · 성취기준 [10통사05-02] 시장 실패의 원인과 해결 방안",
+        qLabel: "잠깐! 생각해 보기",
+        output: "./outputs/teacher-park-high/social1/unit5-market-failure/",
+        coverTitle: "시장이 모든 문제를<br/>해결해 줄 수 있을까요?",
+        coverSub: "공공재와 외부효과 사례로 살펴보는 시장 실패와 정부의 역할",
+        heroTitle: "다른 사람에게 피해를 주거나 도움을 주는데도 <span style='border-bottom:2px solid var(--accent);'>대가를 주고받지 않는 것</span>을 외부효과라고 해요.",
+        heroSub: "공장의 매연처럼 피해를 주는 경우도 있고, 예방접종처럼 주변에 도움을 주는 경우도 있어요.",
+        heroDense: "시장은 가격으로 거래되는 것만 계산하기 때문에, 가격이 매겨지지 않는 외부효과가 생기면 사회 전체로 볼 때 너무 많이 만들거나 너무 적게 만들게 됩니다.",
+        compareTitle: "좋은 외부효과 vs 나쁜 외부효과",
+        cLeft: { h: "긍정적 외부효과 (도움)", items: [
+          ["주변 사람에게 대가 없이 이익을 줘요", "예: 독감 예방접종, 예쁜 정원 가꾸기"],
+          ["시장에 맡기면 필요한 것보다 적게 생산돼요", "개인이 자기 이익만 계산하기 때문이에요"],
+          ["해결 방법", "정부가 보조금을 주거나 무료로 지원해요"]
+        ]},
+        cRight: { h: "부정적 외부효과 (피해)", items: [
+          ["주변 사람에게 보상 없이 피해를 줘요", "예: 공장 폐수, 자동차 매연, 층간소음"],
+          ["시장에 맡기면 필요한 것보다 너무 많이 생산돼요", "피해 비용을 생산자가 내지 않기 때문이에요"],
+          ["해결 방법", "환경세를 부과하거나 배출 기준을 규제해요"]
+        ]},
+        stepsTitle: "시장 실패를 해결하는 3가지 방법",
+        steps: [
+          ["01 · 법과 규칙", "직접 규제", "공장 매연 허용 기준을 법으로 정하고 어기면 벌금을 부과해요."],
+          ["02 · 세금과 보조금", "경제적 유인", "환경 오염에는 세금을 매기고, 친환경 기술에는 보조금을 지원해요."],
+          ["03 · 직접 공급", "공공재 제공", "민간이 만들기 어려운 국방·치안·가로등은 정부가 세금으로 직접 공급해요."]
+        ],
+        tableTitle: "우리 주변 재화를 두 가지 기준으로 나누어 볼까요?",
+        tableHead: ["기준", "남이 쓰면 줄어듦 (경합성)", "같이 써도 안 줄어듦 (비경합성)", "핵심 특징"],
+        tableRows: [
+          ["돈 안 내면 못 씀", "사적 재화 (편의점 빵, 옷)", "클럽재 (넷플릭스, 영화관)", "가격으로 거래 가능"],
+          ["누구나 공짜로 씀", "공유자원 (바다 물고기)", "공공재 (가로등, 국방, 치안)", "무임승차 문제 발생", true]
+        ],
+        formulaTitle: "기억할 핵심 원리: 사회적 비용 vs 사적 비용",
+        formulaMain: "사회적 비용 = 기업의 생산 비용 + 이웃이 겪는 피해 비용",
+        formulaSub: "기업이 피해 비용만큼 세금(환경세)을 내면 과다 생산이 줄어들어요",
+        formulaVars: [
+          ["사적 비용", "기업이 원재료·인건비 등 직접 지불하는 비용"],
+          ["외부 비용", "매연·소음 등 이웃과 사회가 떠안는 피해"],
+          ["환경세", "피해 비용을 기업이 함께 책임지게 만드는 세금"]
+        ],
+        quoteText: "“가로등은 누구나 돈을 내지 않고도 밝은 빛을 이용할 수 있기 때문에, 민간 기업은 가로등을 설치하려 하지 않습니다.”",
+        quoteSrc: "— 고등학교 통합사회 교과서, Ⅴ. 시장 경제와 금융 (p.143)",
+        quotePoints: [
+          "돈을 안 낸 사람을 막기 어렵다 (비배제성)",
+          "여러 사람이 같이 이용해도 빛이 줄지 않는다 (비경합성)",
+          "결국 모두가 남이 내길 기다리는 '무임승차'가 발생한다"
+        ],
+        qMain: "우리 동네 무료 공원 화장실은 왜 관리가 잘 안 되고 쉽게 지저분해질까요? 오늘 배운 개념으로 설명해 볼까요?",
+        qAns: "누구나 공짜로 쓸 수 있지만(비배제성), 누군가 함부로 쓰면 다음 사람이 불편해지기 때문에(경합성) '공유지의 비극'이 일어나기 쉬워요.",
+        qAnsExtra: "그래서 지자체가 세금으로 관리하거나, 이용자 모두가 지키는 공동체 규칙이 필요하답니다.",
+        takeaways: [
+          "외부효과는 가격에 반영되지 않은 피해나 이익 때문에 발생해요.",
+          "공공재는 무임승차 문제 때문에 정부가 직접 공급하는 경우가 많아요.",
+          "정부는 규제·세금·보조금으로 시장 실패를 보완하지만, 과도한 개입은 경계해야 해요."
+        ]
+      }
+    };
+
+    let currentSubject = "biochem";
+    let currentScheme = "ink-on-white";
+    let showAnchors = false;
+    let activeCat = "all";
+
+    function wrapMaster(innerHTML, s, pageLabel) {
+      return `
+        <div class="slide-canvas ${showAnchors ? 'show-anchors' : ''}">
+          <span class="anchor-tag tag-logo">LOGO ANCHOR (72,44)</span>
+          <span class="anchor-tag tag-safe">SAFE CONTENT BOX (72,128 · 1776×850)</span>
+          <span class="anchor-tag tag-cite">CITATION &amp; PAGE ANCHOR (y=1012)</span>
+          <div class="m-logo"><span>${s.org}</span><span class="sep">|</span><span class="dept">${s.dept}</span></div>
+          <div class="m-header-meta">${s.headerMeta}</div>
+          <div class="m-header-rule"></div>
+          <div class="m-safe-box">${innerHTML}</div>
+          <div class="m-footer-rule"></div>
+          <div class="m-citation">${s.citation}</div>
+          <div class="m-page">${pageLabel}</div>
+        </div>`;
+    }
+
+    function renderDensityCompare() {
+      const s = SUBJECTS[currentSubject];
+      const chainData = currentSubject === 'biochem' ? {
+        title: "PFK-1 알로스테릭 조절 메커니즘 (인과 기호 표기)",
+        chain1: ["ATP ↑ · Citrate ↑", "→", "PFK-1 저해 (−)", "→", "F-1,6-BP ↓", "→", "해당과정 속도 ↓"],
+        chain2: ["AMP ↑ · F-2,6-BP ↑", "→", "PFK-1 활성 (+)", "→", "Committed Step 통과", "→", "ATP 생산 ↑"],
+        clozeLine: `해당과정 속도 결정 효소: <span class="cloze">PFK-1</span> · 반응: F6P → <span class="cloze">F-1,6-BP</span> (ΔG = −22.2 kJ/mol)`
+      } : currentSubject === 'econ' ? {
+        title: "부정적 외부효과와 시장 실패 (인과 기호 표기)",
+        chain1: ["외부비용(MEC) 미반영", "→", "PMC < SMC", "→", "시장 과다생산 (Qm > Q*)", "→", "사중손실(DWL) 발생"],
+        chain2: ["피구세 t* = MEC(Q*)", "→", "외부비용 내부화", "→", "공급곡선 상방 이동", "→", "사회적 최적(Q*) 회복"],
+        clozeLine: `공공재 2대 특성: <span class="cloze">비배제성</span> + <span class="cloze">비경합성</span> ⇒ <span class="cloze">무임승차</span> 유발`
+      } : {
+        title: "시장 실패와 정부 개입 (인과 화살표·빈칸 표기)",
+        chain1: ["공장 매연·소음", "→", "가격 미반영 (외부비용)", "→", "사회적 적정량 초과", "→", "환경세·규제 필요"],
+        chain2: ["가로등·국방", "→", "비배제성 + 비경합성", "→", "무임승차 발생", "→", "정부 직접 공급"],
+        clozeLine: `오늘의 핵심: <span class="cloze">비배제성</span>과 <span class="cloze">비경합성</span>을 가진 재화 = <span class="cloze">공공재</span>`
+      };
+
+      const shorthandSlide = wrapMaster(`
+        <div class="s-section-num">개조식 · 인과 화살표 · 기호 표기 (실전 강의 기본)</div>
+        <div class="s-title" style="font-size:40px; margin-bottom:24px;">${chainData.title}</div>
+        <div class="s-body-center" style="gap:34px;">
+          <div>
+            <div style="font-size:19px; font-weight:700; color:var(--text-muted); margin-bottom:14px;">경로 A · 억제 / 문제 발생</div>
+            <div class="chain">
+              ${chainData.chain1.map((x,i) => x==='→' ? `<span class="chain-arrow">→</span>` : `<span class="chain-node ${i===2?'key':''}">${x}</span>`).join('')}
+            </div>
+          </div>
+          <div>
+            <div style="font-size:19px; font-weight:700; color:var(--text-muted); margin-bottom:14px;">경로 B · 활성화 / 교정 수단</div>
+            <div class="chain">
+              ${chainData.chain2.map((x,i) => x==='→' ? `<span class="chain-arrow">→</span>` : `<span class="chain-node ${i===0?'key':''}">${x}</span>`).join('')}
+            </div>
+          </div>
+          <div class="q-band" style="padding:22px 28px;">
+            <div class="q-tag" style="font-size:17px;">핵심 개념 확인 (빈칸 Cloze 모드 시 클릭하여 공개)</div>
+            <div style="font-size:28px; font-weight:700; color:var(--text-primary); line-height:1.5;">${chainData.clozeLine}</div>
+          </div>
+        </div>`, s, "SHORTHAND");
+
+      const denseSlide = wrapMaster(`
+        <div class="s-section-num">계층 개조식 · 고밀도 2단 구조 (생화학·전공 긴 내용 대응)</div>
+        <div class="s-title" style="font-size:40px; margin-bottom:18px;">${s.compareTitle}</div>
+        <div class="s-body-center">
+          <div style="display:grid; grid-template-columns:1fr 1fr; gap:48px;">
+            <div class="s-rule-accent">
+              <div style="font-size:26px; font-weight:800; margin-bottom:18px;">${s.cLeft.h}</div>
+              <ul class="outline">
+                ${s.cLeft.items.map(([h, d]) => `<li>${h}<div class="sub"><span>· ${d}</span></div></li>`).join('')}
+              </ul>
+            </div>
+            <div class="s-rule-top">
+              <div style="font-size:26px; font-weight:800; margin-bottom:18px;">${s.cRight.h}</div>
+              <ul class="outline">
+                ${s.cRight.items.map(([h, d]) => `<li>${h}<div class="sub"><span>· ${d}</span></div></li>`).join('')}
+              </ul>
+            </div>
+          </div>
+        </div>`, s, "OUTLINE");
+
+      document.getElementById('densityCompare').innerHTML = `
+        <article class="layout-card">
+          <div class="layout-card-head"><span class="layout-id">NOTATION</span><span class="layout-title">인과 화살표(→ ↑ ↓) · 부호(+/−) · 빈칸 Cloze</span></div>
+          <div class="slide-stage-wrap">${shorthandSlide}</div>
+        </article>
+        <article class="layout-card">
+          <div class="layout-card-head"><span class="layout-id">OUTLINE</span><span class="layout-title">계층 개조식 (명사구 + 들여쓰기 위계 · 긴 내용)</span></div>
+          <div class="slide-stage-wrap">${denseSlide}</div>
+        </article>`;
+      scaleAllSlides();
+    }
+
+    function getLayouts(s) {
+      return [
+        {
+          id: "L01", cat: "structure", name: "강의 표지 (Cover)", desc: "과목·단원·강사·주차 · 여백 중심", badge: "구조",
+          html: `
+            <div class="s-body-center" style="padding-left:12px;">
+              <div class="s-section-num flow-step" style="font-size:24px; margin-bottom:24px;">${s.headerMeta}</div>
+              <div class="flow-step" style="font-size:80px; font-weight:800; line-height:1.15; letter-spacing:-0.03em; max-width:1420px; margin-bottom:32px;">${s.coverTitle}</div>
+              <div class="s-lead flow-step" style="max-width:1180px; margin-bottom:56px;">${s.coverSub}</div>
+              <div class="flow-step" style="display:flex; gap:48px; border-top:1px solid var(--text-primary); padding-top:24px; font-size:22px; color:var(--text-secondary);">
+                <span><strong style="color:var(--text-primary);">담당</strong> ${s.presetName.split('—')[0]}</span>
+                <span><strong style="color:var(--text-primary);">소속</strong> ${s.org} ${s.dept}</span>
+              </div>
+            </div>`
+        },
+        {
+          id: "L02", cat: "structure", name: "챕터 전환 (Section Divider)", desc: "대단원 전환 · 호흡 조절", badge: "구조",
+          html: `
+            <div class="s-body-center" style="padding-left:44px; border-left:2px solid var(--accent);">
+              <div class="flow-step" style="font-size:24px; font-weight:700; color:var(--text-muted); margin-bottom:18px;">02 · 핵심 메커니즘</div>
+              <div class="flow-step" style="font-size:78px; font-weight:800; line-height:1.14; letter-spacing:-0.03em; max-width:1360px; margin-bottom:26px;">${s.compareTitle}</div>
+              <div class="s-lead flow-step" style="max-width:1100px;">${s.heroSub}</div>
+            </div>`
+        },
+        {
+          id: "L03", cat: "explain", name: "핵심 명제 한 문장 (Hero Concept)", desc: "반드시 기억할 원리 1개 + 선택 발문", badge: "적은 내용 최적",
+          html: `
+            <div class="s-section-num">01 · 핵심 정의</div>
+            <div class="s-body-center">
+              <div class="flow-step" style="font-size:60px; font-weight:800; line-height:1.3; letter-spacing:-0.025em; max-width:1540px;">${s.heroTitle}</div>
+              <div class="s-lead flow-step v-standard" style="margin-top:34px; max-width:1380px;">${s.heroSub}<span class="v-dense">${s.heroDense}</span></div>
+            </div>
+            <div class="q-band q-conditional q-active-only flow-step">
+              <div class="q-tag">${s.qLabel}</div>
+              <div class="q-text">${s.qMain.split('.')[0]}?</div>
+            </div>`
+        },
+        {
+          id: "L04", cat: "explain", name: "2단 대조 (A vs B)", desc: "두 단계·이론의 구조적 비교", badge: "긴 내용 대응",
+          html: `
+            <div class="s-section-num">02 · 구조 비교</div>
+            <div class="s-title">${s.compareTitle}</div>
+            <div class="s-body-center">
+              <div style="display:grid; grid-template-columns:1fr 1fr; gap:64px;">
+                <div class="s-rule-accent flow-step">
+                  <div style="font-size:32px; font-weight:800; margin-bottom:24px;">${s.cLeft.h}</div>
+                  <ul class="s-list">
+                    ${s.cLeft.items.map(([h,d]) => `<li><strong>${h}</strong><span class="v-standard" style="display:block; font-size:22px; color:var(--text-secondary); margin-top:4px;">${d}</span></li>`).join('')}
+                  </ul>
+                </div>
+                <div class="s-rule-top flow-step">
+                  <div style="font-size:32px; font-weight:800; margin-bottom:24px;">${s.cRight.h}</div>
+                  <ul class="s-list">
+                    ${s.cRight.items.map(([h,d]) => `<li><strong>${h}</strong><span class="v-standard" style="display:block; font-size:22px; color:var(--text-secondary); margin-top:4px;">${d}</span></li>`).join('')}
+                  </ul>
+                </div>
+              </div>
+            </div>`
+        },
+        {
+          id: "L05", cat: "explain", name: "3단계 핵심 구조 (3-Column Grid)", desc: "조절 효소·정책 수단 3축 정리", badge: "표준/고밀도",
+          html: `
+            <div class="s-section-num">03 · 핵심 단계</div>
+            <div class="s-title">${s.stepsTitle}</div>
+            <div class="s-body-center">
+              <div style="display:grid; grid-template-columns:repeat(3,1fr); gap:48px;">
+                ${s.steps.map(([n,t,d], idx) => `
+                  <div class="${idx===1?'s-rule-accent':'s-rule-top'} flow-step">
+                    <div style="font-size:19px; font-weight:700; color:${idx===1?'var(--accent)':'var(--text-muted)'}; margin-bottom:14px;">${n}</div>
+                    <div style="font-size:34px; font-weight:800; margin-bottom:16px;">${t}</div>
+                    <div class="s-body">${d}</div>
+                  </div>`).join('')}
+              </div>
+            </div>`
+        },
+        {
+          id: "L06", cat: "explain", name: "고밀도 2단 텍스트 + 주석 (Dense Lecture)", desc: "생화학·전공 원서 등 긴 설명 전용", badge: "긴 내용 전용",
+          html: `
+            <div class="s-section-num">04 · 심화 메커니즘</div>
+            <div class="s-title" style="font-size:42px;">${s.stepsTitle} — 세부 조절 원리</div>
+            <div class="s-body-center">
+              <div style="display:grid; grid-template-columns:1.35fr 0.65fr; gap:52px; align-items:start;">
+                <div class="s-rule-top flow-step" style="display:flex; flex-direction:column; gap:20px;">
+                  <div class="s-body-dense" style="font-size:23px; color:var(--text-primary); font-weight:600;">${s.heroSub}</div>
+                  <div class="s-body-dense" style="font-size:21px;">${s.heroDense}</div>
+                  <div style="display:grid; grid-template-columns:1fr 1fr; gap:24px; border-top:1px solid var(--border-hairline); padding-top:18px;">
+                    ${s.cLeft.items.slice(0,2).map(([h,d]) => `<div><div style="font-size:20px; font-weight:700;">${h}</div><div style="font-size:19px; color:var(--text-muted); margin-top:4px;">${d}</div></div>`).join('')}
+                  </div>
+                </div>
+                <div class="s-rule-accent flow-step" style="background:var(--bg-subtle); padding:24px 28px;">
+                  <div style="font-size:19px; font-weight:800; color:var(--accent); margin-bottom:14px;">핵심 요약 주석</div>
+                  <ul class="s-list" style="gap:14px;">
+                    ${s.takeaways.map(t => `<li style="font-size:20px;">${t}</li>`).join('')}
+                  </ul>
+                </div>
+              </div>
+            </div>`
+        },
+        {
+          id: "L07", cat: "academic", name: "정밀 비교 표 (Academic Table)", desc: "조절인자·재화 분류·시험 정리표", badge: "학술 표",
+          html: `
+            <div class="s-section-num">05 · 분류 및 요약표</div>
+            <div class="s-title">${s.tableTitle}</div>
+            <div class="s-body-center">
+              <table class="flow-step" style="width:100%; border-collapse:collapse; font-size:23px; border-top:2px solid var(--text-primary); border-bottom:2px solid var(--text-primary);">
+                <thead>
+                  <tr style="border-bottom:1px solid var(--text-primary);">
+                    ${s.tableHead.map(h => `<th style="padding:20px 18px; text-align:left; font-weight:800; color:var(--text-primary);">${h}</th>`).join('')}
+                  </tr>
+                </thead>
+                <tbody>
+                  ${s.tableRows.map(row => `
+                    <tr style="border-bottom:1px solid var(--border-hairline); ${row[4]?'background:var(--accent-soft);':''}">
+                      <td style="padding:22px 18px; font-weight:800; ${row[4]?'color:var(--accent);':''}">${row[0]}</td>
+                      <td style="padding:22px 18px; color:var(--text-secondary);">${row[1]}</td>
+                      <td style="padding:22px 18px; color:var(--text-secondary);">${row[2]}</td>
+                      <td style="padding:22px 18px; color:var(--text-primary); font-weight:600;">${row[3]}</td>
+                    </tr>`).join('')}
+                </tbody>
+              </table>
+            </div>`
+        },
+        {
+          id: "L08", cat: "academic", name: "수식·방정식 전개 (Formula)", desc: "생화학 동역학·경제학·수학 공식", badge: "수식",
+          html: `
+            <div class="s-section-num">06 · 수리적 정식화</div>
+            <div class="s-title">${s.formulaTitle}</div>
+            <div class="s-body-center" style="gap:40px;">
+              <div class="flow-step" style="text-align:center; padding:44px 32px; background:var(--bg-subtle); border-top:2px solid var(--text-primary); border-bottom:1px solid var(--border-hairline);">
+                <div style="font-family:var(--font-serif); font-size:58px; font-weight:700; color:var(--text-primary);">${s.formulaMain}</div>
+                <div style="font-size:23px; color:var(--accent); font-weight:700; margin-top:16px;">${s.formulaSub}</div>
+              </div>
+              <div style="display:grid; grid-template-columns:repeat(3,1fr); gap:40px;">
+                ${s.formulaVars.map(([k,v]) => `
+                  <div class="s-rule-thin flow-step">
+                    <div style="font-family:var(--font-serif); font-size:28px; font-weight:700; color:var(--text-primary); margin-bottom:8px;">${k}</div>
+                    <div class="s-body-dense" style="font-size:21px;">${v}</div>
+                  </div>`).join('')}
+              </div>
+            </div>`
+        },
+        {
+          id: "L09", cat: "academic", name: "원문 인용 & 독해 (Primary Source)", desc: "논문·사료·교과서 원문 발췌", badge: "인용",
+          html: `
+            <div class="s-section-num">07 · 원문 강독</div>
+            <div class="s-body-center">
+              <div style="display:grid; grid-template-columns:1.25fr 0.75fr; gap:60px; align-items:center;">
+                <div class="flow-step" style="border-left:2px solid var(--text-primary); padding:10px 0 10px 42px;">
+                  <div style="font-family:var(--font-serif); font-size:42px; line-height:1.48; font-weight:600; color:var(--text-primary);">${s.quoteText}</div>
+                  <div style="font-size:22px; color:var(--text-muted); margin-top:28px;">${s.quoteSrc}</div>
+                </div>
+                <div class="s-rule-top flow-step">
+                  <div style="font-size:22px; font-weight:800; margin-bottom:20px;">독해 포인트</div>
+                  <ul class="s-list">${s.quotePoints.map(pt => `<li style="font-size:23px;">${pt}</li>`).join('')}</ul>
+                </div>
+              </div>
+            </div>`
+        },
+        {
+          id: "L10", cat: "visual", name: "교과서·논문 크롭 도판 (Textbook Figure Plate)", desc: "흰 배경 학술 도판 이미지 + Fig. 캡션 + 우측 3줄 주석", badge: "교과서 도판",
+          html: `
+            <div class="s-section-num">08 · 도판 분석</div>
+            <div class="s-title">${currentSubject==='biochem' ? '해당과정 에너지 수지 및 PFK-1 피드백 조절 도판' : '부정적 외부효과와 사회적 후생 손실(DWL) 도판'}</div>
+            <div class="s-body-center">
+              <div style="display:grid; grid-template-columns:1.25fr 0.75fr; gap:48px; align-items:center;">
+                <figure class="flow-step" style="background:#FFFFFF; border:1px solid var(--border-hairline); padding:20px 20px 14px; display:flex; flex-direction:column; gap:12px;">
+                  <div style="width:100%; height:490px; display:flex; align-items:center; justify-content:center; background:#FFFFFF; overflow:hidden;">
+                    <img src="${currentSubject==='biochem' ? './assets/fig-glycolysis-pfk1.jpg' : './assets/fig-econ-dwl.jpg'}" alt="Textbook Figure Plate" style="max-width:100%; max-height:100%; object-fit:contain; display:block;" />
+                  </div>
+                  <figcaption style="font-size:16px; color:var(--text-muted); border-top:1px solid var(--border-hairline); padding-top:10px;">
+                    ${currentSubject==='biochem' ? 'Fig. 14-2. 해당과정 에너지 투자·회수기 및 PFK-1 알로스테릭 피드백 저해 경로.' : 'Fig. 10-3. 부정적 외부효과에서 사적 한계비용(PMC)과 사회적 한계비용(SMC) 괴리 및 사중손실(DWL).'}
+                  </figcaption>
+                </figure>
+                <div style="display:flex; flex-direction:column; gap:22px;">
+                  ${s.steps.map(([n,t,d]) => `
+                    <div class="s-rule-thin flow-step" style="padding-top:16px;">
+                      <div style="font-size:18px; font-weight:700; color:var(--text-muted);">${n}</div>
+                      <div style="font-size:24px; font-weight:800; margin:4px 0 6px;">${t}</div>
+                      <div class="s-body-dense" style="font-size:20px;">${d}</div>
+                    </div>`).join('')}
+                </div>
+              </div>
+            </div>`
+        },
+        {
+          id: "L11", cat: "visual", name: "발문 & 단계적 해설 (Question → Reveal)", desc: "무채색 에디토리얼 발문 + 클릭 해설 공개", badge: "발문 전용",
+          html: `
+            <div class="s-section-num">09 · 수업 발문</div>
+            <div class="s-body-center" style="gap:40px;">
+              <div class="q-band flow-step" style="padding:40px 44px;">
+                <div class="q-tag" style="font-size:20px;">${s.qLabel}</div>
+                <div class="q-text" style="font-size:40px; line-height:1.4;">${s.qMain}</div>
+              </div>
+              <div class="ans-band flow-step" data-reveal-answer="true" style="padding:34px 44px;">
+                <div style="font-size:18px; font-weight:700; color:var(--text-muted); margin-bottom:12px;">핵심 해설 · Step-Reveal 클릭 시 공개</div>
+                <div style="font-size:28px; font-weight:700; color:var(--text-primary); line-height:1.48;">${s.qAns}</div>
+                <div class="s-body v-standard" style="margin-top:12px; font-size:23px;">${s.qAnsExtra}</div>
+              </div>
+            </div>`
+        },
+        {
+          id: "L12", cat: "visual", name: "핵심 요약 3줄 (Key Takeaways)", desc: "차시 마무리 · 학습목표 회수", badge: "마무리",
+          html: `
+            <div class="s-section-num">10 · 핵심 정리</div>
+            <div class="s-title">오늘 수업 핵심 3가지</div>
+            <div class="s-body-center">
+              ${s.takeaways.map((t, i) => `
+                <div class="flow-step" style="display:flex; align-items:baseline; gap:36px; padding:32px 0; border-top:${i===0?'2px solid var(--text-primary)':'1px solid var(--border-hairline)'}; ${i===2?'border-bottom:1px solid var(--border-hairline);':''}">
+                  <span style="font-size:36px; font-weight:800; color:var(--text-muted); font-variant-numeric:tabular-nums;">0${i+1}</span>
+                  <span style="font-size:31px; font-weight:700; color:var(--text-primary); line-height:1.42;">${t}</span>
+                </div>`).join('')}
+            </div>`
+        }
+      ];
+    }
+
+    function applyScheme(key) {
+      currentScheme = key;
+      const t = SCHEMES[key].tokens;
+      const r = document.documentElement.style;
+      r.setProperty('--bg-canvas', t.bgCanvas);
+      r.setProperty('--bg-surface', t.bgSurface);
+      r.setProperty('--bg-subtle', t.bgSubtle);
+      r.setProperty('--text-primary', t.textPrimary);
+      r.setProperty('--text-secondary', t.textSecondary);
+      r.setProperty('--text-muted', t.textMuted);
+      r.setProperty('--border-hairline', t.borderHairline);
+      r.setProperty('--accent', t.accent);
+      r.setProperty('--accent-soft', t.accentSoft);
+      r.setProperty('--accent-text', t.accentText);
+      r.setProperty('--question-bg', t.questionBg);
+      r.setProperty('--question-border', t.questionBorder);
+      r.setProperty('--question-text', t.questionText);
+      r.setProperty('--answer-bg', t.answerBg);
+      r.setProperty('--answer-border', t.answerBorder);
+
+      document.querySelectorAll('.swatch-btn').forEach(b => b.classList.toggle('active', b.dataset.scheme === key));
+      document.querySelectorAll('.scheme-card').forEach(c => c.classList.toggle('active', c.dataset.scheme === key));
+    }
+
+    function applySubject(key) {
+      currentSubject = key;
+      const s = SUBJECTS[key];
+      document.getElementById('pName').textContent = s.presetName;
+      document.getElementById('pVoice').textContent = s.voice;
+      document.getElementById('pLogo').textContent = `top-left (72, 44) · ${s.org} | ${s.dept}`;
+      document.getElementById('pOutput').textContent = s.output;
+      document.querySelectorAll('[data-subject]').forEach(b => b.classList.toggle('active', b.dataset.subject === key));
+      renderDensityCompare();
+      renderGallery(activeCat);
+    }
+
+    function renderSchemeCards() {
+      const grid = document.getElementById('schemeGrid');
+      grid.innerHTML = Object.entries(SCHEMES).map(([k, s]) => `
+        <div class="scheme-card ${k===currentScheme?'active':''}" data-scheme="${k}">
+          <div class="scheme-bar">
+            <span style="background:${s.tokens.bgCanvas}"></span>
+            <span style="background:${s.tokens.bgSubtle}"></span>
+            <span style="background:${s.tokens.borderHairline}"></span>
+            <span style="background:${s.tokens.accent}"></span>
+            <span style="background:${s.tokens.textPrimary}"></span>
+          </div>
+          <div class="name">${s.label}</div>
+          <div class="desc">${s.target}</div>
+        </div>`).join('');
+      grid.querySelectorAll('.scheme-card').forEach(c => c.addEventListener('click', () => applyScheme(c.dataset.scheme)));
+    }
+
+    function renderGallery(cat = 'all') {
+      activeCat = cat;
+      const s = SUBJECTS[currentSubject];
+      const all = getLayouts(s);
+      const items = cat === 'all' ? all : all.filter(l => l.cat === cat);
+      const grid = document.getElementById('galleryGrid');
+      grid.innerHTML = items.map((l, idx) => `
+        <article class="layout-card">
+          <div class="layout-card-head">
+            <span class="layout-id">${l.id}</span>
+            <span class="layout-title">${l.name}</span>
+            <button class="expand-btn" data-open-id="${l.id}">확대</button>
+          </div>
+          <div class="slide-stage-wrap" data-open-id="${l.id}">
+            ${wrapMaster(l.html, s, `${String(idx+1).padStart(2,'0')} / ${items.length}`)}
+          </div>
+          <div class="layout-card-foot">
+            <span>${l.desc}</span>
+            <span class="badge-mini">${l.badge}</span>
+          </div>
+        </article>`).join('');
+      scaleAllSlides();
+      grid.querySelectorAll('[data-open-id]').forEach(el => el.addEventListener('click', () => openModal(el.dataset.openId)));
+    }
+
+    function scaleAllSlides() {
+      document.querySelectorAll('.slide-stage-wrap, .modal-stage').forEach(wrap => {
+        const canvas = wrap.querySelector('.slide-canvas');
+        if (!canvas) return;
+        canvas.style.transform = `scale(${wrap.clientWidth / 1920})`;
+      });
+    }
+
+    let modalSteps = [], modalStepIdx = 0;
+    function openModal(id) {
+      const s = SUBJECTS[currentSubject];
+      const all = getLayouts(s);
+      const idx = all.findIndex(x => x.id === id);
+      const l = all[idx];
+      const stage = document.getElementById('modalStage');
+      document.getElementById('modalTitle').textContent = `${l.id} · ${l.name} (${s.presetName.split('—')[0].trim()})`;
+      stage.innerHTML = wrapMaster(l.html, s, `${String(idx+1).padStart(2,'0')} / ${all.length}`);
+      document.getElementById('modalBackdrop').classList.add('open');
+      requestAnimationFrame(() => {
+        scaleAllSlides();
+        modalSteps = Array.from(stage.querySelectorAll('.flow-step'));
+        if (document.body.dataset.flow !== 'static' && modalSteps.length > 1) {
+          modalSteps.forEach((el, i) => el.classList.toggle('flow-hidden', i > 0));
+          modalStepIdx = 1;
+        } else { modalStepIdx = modalSteps.length; }
+      });
+    }
+    function revealNext() {
+      if (modalStepIdx < modalSteps.length) { modalSteps[modalStepIdx++].classList.remove('flow-hidden'); }
+      else { modalSteps.forEach((el, i) => el.classList.toggle('flow-hidden', i > 0)); modalStepIdx = 1; }
+    }
+    function replayFlow() {
+      if (document.body.dataset.flow === 'static') return;
+      document.querySelectorAll('#galleryGrid .slide-canvas').forEach(sl => {
+        const st = sl.querySelectorAll('.flow-step');
+        st.forEach(x => x.classList.add('flow-hidden'));
+        st.forEach((x, i) => setTimeout(() => x.classList.remove('flow-hidden'), 130 * (i + 1)));
+      });
+    }
+
+    document.querySelectorAll('[data-subject]').forEach(b => b.addEventListener('click', () => applySubject(b.dataset.subject)));
+    document.querySelectorAll('.swatch-btn').forEach(b => b.addEventListener('click', () => applyScheme(b.dataset.scheme)));
+    document.querySelectorAll('[data-verbosity-btn]').forEach(b => b.addEventListener('click', () => {
+      document.body.dataset.verbosity = b.dataset.verbosityBtn;
+      document.querySelectorAll('[data-verbosity-btn]').forEach(x => x.classList.toggle('active', x === b));
+    }));
+    document.querySelectorAll('[data-question-btn]').forEach(b => b.addEventListener('click', () => {
+      document.body.dataset.question = b.dataset.questionBtn;
+      document.querySelectorAll('[data-question-btn]').forEach(x => x.classList.toggle('active', x === b));
+    }));
+    document.querySelectorAll('[data-flow-btn]').forEach(b => b.addEventListener('click', () => {
+      document.body.dataset.flow = b.dataset.flowBtn;
+      document.querySelectorAll('[data-flow-btn]').forEach(x => x.classList.toggle('active', x === b));
+      replayFlow();
+    }));
+    document.getElementById('btnReplayFlow').addEventListener('click', replayFlow);
+    document.getElementById('btnToggleAnchors').addEventListener('click', (e) => {
+      showAnchors = !showAnchors;
+      e.target.classList.toggle('anchor-active', showAnchors);
+      document.querySelectorAll('.slide-canvas').forEach(c => c.classList.toggle('show-anchors', showAnchors));
+    });
+    document.querySelectorAll('.filter-tab').forEach(t => t.addEventListener('click', () => {
+      document.querySelectorAll('.filter-tab').forEach(x => x.classList.remove('active'));
+      t.classList.add('active');
+      renderGallery(t.dataset.cat);
+    }));
+    document.getElementById('btnModalReveal').addEventListener('click', revealNext);
+    document.getElementById('modalStage').addEventListener('click', revealNext);
+    document.getElementById('btnModalClose').addEventListener('click', () => document.getElementById('modalBackdrop').classList.remove('open'));
+    document.getElementById('modalBackdrop').addEventListener('click', (e) => { if (e.target.id === 'modalBackdrop') e.target.classList.remove('open'); });
+    document.addEventListener('click', (e) => {
+      if (e.target.classList.contains('cloze')) {
+        e.stopPropagation();
+        e.target.classList.toggle('revealed');
+      }
+    });
+    window.addEventListener('keydown', (e) => { if (e.key === 'Escape') document.getElementById('modalBackdrop').classList.remove('open'); });
+    window.addEventListener('resize', scaleAllSlides);
+
+    renderSchemeCards();
+    applyScheme('ink-on-white');
+    applySubject('biochem');
+  </script>
+</body>
+</html>

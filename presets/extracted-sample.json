@@ -1,0 +1,720 @@
+{
+  "presetId": "extracted-sample",
+  "displayName": "Extracted from slides.pptx",
+  "sourcePptx": "/Users/jskang/Projects/skillhub/lecture-maker/outputs/prof-lee-biochem/biochem1/06-glycolysis/slides.pptx",
+  "canvas": {
+    "widthIn": 13.333,
+    "heightIn": 7.5,
+    "aspectRatio": "16:9"
+  },
+  "extractedFonts": [
+    "Pretendard",
+    "Georgia"
+  ],
+  "extractedColors": {
+    "textTop": [
+      "#71717A",
+      "#111111",
+      "#3F3F46",
+      "#18181B"
+    ],
+    "fillTop": [
+      "#E4E4E7",
+      "#F4F4F5",
+      "#111111",
+      "#18181B",
+      "#F7F7F8",
+      "#FFFFFF"
+    ],
+    "suggestedAccent": "#71717A"
+  },
+  "colorScheme": "ink-on-white",
+  "verbosity": "shorthand",
+  "question": {
+    "mode": "active",
+    "label": "생각해 볼 문제",
+    "revealAnswerOnClick": true
+  },
+  "flow": {
+    "mode": "step-reveal",
+    "transition": "subtle-fade"
+  },
+  "anchor": {
+    "logoBoxPx": {
+      "x": 72,
+      "y": 44,
+      "w": 320,
+      "h": 40
+    },
+    "recurringAnchorsPx": [
+      {
+        "x": 70,
+        "y": 40,
+        "w": 760,
+        "h": 40,
+        "count": 7
+      },
+      {
+        "x": 1040,
+        "y": 40,
+        "w": 810,
+        "h": 40,
+        "count": 7
+      },
+      {
+        "x": 70,
+        "y": 100,
+        "w": 1780,
+        "h": 0,
+        "count": 7
+      },
+      {
+        "x": 70,
+        "y": 1000,
+        "w": 1780,
+        "h": 0,
+        "count": 7
+      },
+      {
+        "x": 70,
+        "y": 1010,
+        "w": 1480,
+        "h": 40,
+        "count": 7
+      },
+      {
+        "x": 1650,
+        "y": 1010,
+        "w": 200,
+        "h": 40,
+        "count": 7
+      },
+      {
+        "x": 70,
+        "y": 140,
+        "w": 1400,
+        "h": 40,
+        "count": 6
+      },
+      {
+        "x": 70,
+        "y": 180,
+        "w": 1780,
+        "h": 70,
+        "count": 6
+      }
+    ],
+    "logoPosition": "top-left"
+  },
+  "output": {
+    "baseDir": "./outputs/extracted-sample",
+    "folderPattern": "{course}/{date}-{slug}",
+    "formats": [
+      "html",
+      "pptx",
+      "pdf"
+    ]
+  },
+  "slideLayoutAudit": [
+    {
+      "slide": 1,
+      "layoutName": "Blank",
+      "blockCount": 8,
+      "blocks": [
+        {
+          "type": "text",
+          "chars": 30,
+          "bbox": [
+            72,
+            40,
+            760,
+            44
+          ]
+        },
+        {
+          "type": "text",
+          "chars": 26,
+          "bbox": [
+            1040,
+            40,
+            808,
+            44
+          ]
+        },
+        {
+          "type": "text",
+          "chars": 82,
+          "bbox": [
+            72,
+            1010,
+            1480,
+            40
+          ]
+        },
+        {
+          "type": "text",
+          "chars": 7,
+          "bbox": [
+            1648,
+            1010,
+            200,
+            40
+          ]
+        },
+        {
+          "type": "text",
+          "chars": 26,
+          "bbox": [
+            84,
+            290,
+            1400,
+            46
+          ]
+        },
+        {
+          "type": "text",
+          "chars": 33,
+          "bbox": [
+            84,
+            348,
+            1520,
+            210
+          ]
+        },
+        {
+          "type": "text",
+          "chars": 55,
+          "bbox": [
+            84,
+            570,
+            1340,
+            90
+          ]
+        },
+        {
+          "type": "text",
+          "chars": 31,
+          "bbox": [
+            84,
+            724,
+            1400,
+            46
+          ]
+        }
+      ]
+    },
+    {
+      "slide": 2,
+      "layoutName": "Blank",
+      "blockCount": 23,
+      "blocks": [
+        {
+          "type": "text",
+          "chars": 30,
+          "bbox": [
+            72,
+            40,
+            760,
+            44
+          ]
+        },
+        {
+          "type": "text",
+          "chars": 26,
+          "bbox": [
+            1040,
+            40,
+            808,
+            44
+          ]
+        },
+        {
+          "type": "text",
+          "chars": 82,
+          "bbox": [
+            72,
+            1010,
+            1480,
+            40
+          ]
+        },
+        {
+          "type": "text",
+          "chars": 7,
+          "bbox": [
+            1648,
+            1010,
+            200,
+            40
+          ]
+        },
+        {
+          "type": "text",
+          "chars": 13,
+          "bbox": [
+            72,
+            144,
+            1400,
+            36
+          ]
+        },
+        {
+          "type": "text",
+          "chars": 19,
+          "bbox": [
+            72,
+            182,
+            1776,
+            74
+          ]
+        },
+        {
+          "type": "text",
+          "chars": 19,
+          "bbox": [
+            72,
+            340,
+            1776,
+            36
+          ]
+        },
+        {
+          "type": "text",
+          "chars": 17,
+          "bbox": [
+            82,
+            390,
+            391,
+            80
+          ]
+        }
+      ]
+    },
+    {
+      "slide": 3,
+      "layoutName": "Blank",
+      "blockCount": 20,
+      "blocks": [
+        {
+          "type": "text",
+          "chars": 30,
+          "bbox": [
+            72,
+            40,
+            760,
+            44
+          ]
+        },
+        {
+          "type": "text",
+          "chars": 26,
+          "bbox": [
+            1040,
+            40,
+            808,
+            44
+          ]
+        },
+        {
+          "type": "text",
+          "chars": 82,
+          "bbox": [
+            72,
+            1010,
+            1480,
+            40
+          ]
+        },
+        {
+          "type": "text",
+          "chars": 7,
+          "bbox": [
+            1648,
+            1010,
+            200,
+            40
+          ]
+        },
+        {
+          "type": "text",
+          "chars": 10,
+          "bbox": [
+            72,
+            144,
+            1400,
+            36
+          ]
+        },
+        {
+          "type": "text",
+          "chars": 31,
+          "bbox": [
+            72,
+            182,
+            1776,
+            74
+          ]
+        },
+        {
+          "type": "text",
+          "chars": 11,
+          "bbox": [
+            72,
+            330,
+            848,
+            52
+          ]
+        },
+        {
+          "type": "text",
+          "chars": 13,
+          "bbox": [
+            72,
+            402,
+            848,
+            42
+          ]
+        }
+      ]
+    },
+    {
+      "slide": 4,
+      "layoutName": "Blank",
+      "blockCount": 7,
+      "blocks": [
+        {
+          "type": "text",
+          "chars": 30,
+          "bbox": [
+            72,
+            40,
+            760,
+            44
+          ]
+        },
+        {
+          "type": "text",
+          "chars": 26,
+          "bbox": [
+            1040,
+            40,
+            808,
+            44
+          ]
+        },
+        {
+          "type": "text",
+          "chars": 82,
+          "bbox": [
+            72,
+            1010,
+            1480,
+            40
+          ]
+        },
+        {
+          "type": "text",
+          "chars": 7,
+          "bbox": [
+            1648,
+            1010,
+            200,
+            40
+          ]
+        },
+        {
+          "type": "text",
+          "chars": 13,
+          "bbox": [
+            72,
+            144,
+            1400,
+            36
+          ]
+        },
+        {
+          "type": "text",
+          "chars": 22,
+          "bbox": [
+            72,
+            182,
+            1776,
+            74
+          ]
+        },
+        {
+          "type": "table",
+          "rows": 4,
+          "cols": 4,
+          "bbox": [
+            72,
+            373,
+            1776,
+            440
+          ]
+        }
+      ]
+    },
+    {
+      "slide": 5,
+      "layoutName": "Blank",
+      "blockCount": 14,
+      "blocks": [
+        {
+          "type": "text",
+          "chars": 30,
+          "bbox": [
+            72,
+            40,
+            760,
+            44
+          ]
+        },
+        {
+          "type": "text",
+          "chars": 26,
+          "bbox": [
+            1040,
+            40,
+            808,
+            44
+          ]
+        },
+        {
+          "type": "text",
+          "chars": 82,
+          "bbox": [
+            72,
+            1010,
+            1480,
+            40
+          ]
+        },
+        {
+          "type": "text",
+          "chars": 7,
+          "bbox": [
+            1648,
+            1010,
+            200,
+            40
+          ]
+        },
+        {
+          "type": "text",
+          "chars": 14,
+          "bbox": [
+            72,
+            144,
+            1400,
+            36
+          ]
+        },
+        {
+          "type": "text",
+          "chars": 28,
+          "bbox": [
+            72,
+            182,
+            1776,
+            74
+          ]
+        },
+        {
+          "type": "text",
+          "chars": 30,
+          "bbox": [
+            96,
+            336,
+            1728,
+            92
+          ]
+        },
+        {
+          "type": "text",
+          "chars": 41,
+          "bbox": [
+            96,
+            438,
+            1728,
+            52
+          ]
+        }
+      ]
+    },
+    {
+      "slide": 6,
+      "layoutName": "Blank",
+      "blockCount": 10,
+      "blocks": [
+        {
+          "type": "text",
+          "chars": 30,
+          "bbox": [
+            72,
+            40,
+            760,
+            44
+          ]
+        },
+        {
+          "type": "text",
+          "chars": 26,
+          "bbox": [
+            1040,
+            40,
+            808,
+            44
+          ]
+        },
+        {
+          "type": "text",
+          "chars": 82,
+          "bbox": [
+            72,
+            1010,
+            1480,
+            40
+          ]
+        },
+        {
+          "type": "text",
+          "chars": 7,
+          "bbox": [
+            1648,
+            1010,
+            200,
+            40
+          ]
+        },
+        {
+          "type": "text",
+          "chars": 10,
+          "bbox": [
+            72,
+            144,
+            1400,
+            36
+          ]
+        },
+        {
+          "type": "text",
+          "chars": 21,
+          "bbox": [
+            72,
+            182,
+            1776,
+            74
+          ]
+        },
+        {
+          "type": "text",
+          "chars": 8,
+          "bbox": [
+            112,
+            314,
+            1696,
+            38
+          ]
+        },
+        {
+          "type": "text",
+          "chars": 76,
+          "bbox": [
+            112,
+            362,
+            1696,
+            146
+          ]
+        }
+      ]
+    },
+    {
+      "slide": 7,
+      "layoutName": "Blank",
+      "blockCount": 12,
+      "blocks": [
+        {
+          "type": "text",
+          "chars": 30,
+          "bbox": [
+            72,
+            40,
+            760,
+            44
+          ]
+        },
+        {
+          "type": "text",
+          "chars": 26,
+          "bbox": [
+            1040,
+            40,
+            808,
+            44
+          ]
+        },
+        {
+          "type": "text",
+          "chars": 82,
+          "bbox": [
+            72,
+            1010,
+            1480,
+            40
+          ]
+        },
+        {
+          "type": "text",
+          "chars": 7,
+          "bbox": [
+            1648,
+            1010,
+            200,
+            40
+          ]
+        },
+        {
+          "type": "text",
+          "chars": 10,
+          "bbox": [
+            72,
+            144,
+            1400,
+            36
+          ]
+        },
+        {
+          "type": "text",
+          "chars": 12,
+          "bbox": [
+            72,
+            182,
+            1776,
+            74
+          ]
+        },
+        {
+          "type": "text",
+          "chars": 2,
+          "bbox": [
+            72,
+            344,
+            110,
+            76
+          ]
+        },
+        {
+          "type": "text",
+          "chars": 63,
+          "bbox": [
+            192,
+            344,
+            1656,
+            86
+          ]
+        }
+      ]
+    }
+  ]
+}
