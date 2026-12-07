@@ -50,7 +50,9 @@ copy_skill "$SIM_DIR" lecture-sim \
   SKILL.md LICENSE reference '?catalogs' '?schemas' '?labs' examples '?tools' \
   '?scripts/build_sim.mjs' scripts/check_sim.mjs
 
-cp -R "$DECK_DIR/plugin/.claude-plugin" "$STAGE/phedy-lecture/"
+# 묶음용 plugin.json 은 plugin/plugin.json 에 둔다(.claude-plugin/ 안에 두면 Claude 앱 마켓이 「중첩 plugin.json」으로 lecture-deck 을 건너뜀)
+mkdir -p "$STAGE/phedy-lecture/.claude-plugin"
+cp "$DECK_DIR/plugin/plugin.json" "$STAGE/phedy-lecture/.claude-plugin/plugin.json"
 cp "$DECK_DIR/plugin/README.md" "$STAGE/phedy-lecture/README.md"
 cp "$DECK_DIR/LICENSE" "$STAGE/phedy-lecture/LICENSE"
 cp "$DECK_DIR/plugin/.mcp.json" "$STAGE/phedy-lecture/.mcp.json"   # 페디 재료 연결(원격 MCP, 로그인 없음)
