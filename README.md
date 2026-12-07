@@ -44,6 +44,18 @@ npx skills add room821/lecturemaker -g
 npx skills add room821/lecture-simulator -g
 ```
 
+### 업데이트
+
+이 저장소에 고친 내용이 올라오면 이렇게 받아요.
+
+| 쓰는 곳 | 받는 법 |
+|---|---|
+| Claude 앱 | 저절로 받아요. 바로 받으려면 플러그인 화면에서 「업데이트 확인」 |
+| Claude Code | `/plugin` → Marketplaces → room821에서 자동 업데이트를 켜 두면 저절로 받아요. 한 번만 받으려면 `claude plugin marketplace update room821` 뒤 `claude plugin update lecture-deck@room821`(시각 자료는 `lecture-sim@room821`) |
+| Codex | `codex plugin marketplace upgrade room821` 뒤 설치 두 줄(`codex plugin add …`)을 다시 |
+| npx skills | `npx skills update -g` |
+| Gemini·ChatGPT 웹 | 새 릴리스 파일을 다시 올려요 |
+
 ## 쓰는 법
 
 새 대화에서 이렇게 요청해요.
