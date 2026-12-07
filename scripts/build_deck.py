@@ -34,11 +34,11 @@ ALL_KINDS = BODY_KINDS | {"cover", "section", "statement", "question", "answer",
 LABELS = {
     "ko": {"goals": "이번 시간 목표", "why": "왜", "but": "다만", "discuss": "조별 토론", "think": "생각해 볼 질문",
            "answer": "답", "wrong": "다른 보기는", "check": "스스로 점검", "next": "다음 시간", "summary": "오늘 정리",
-           "todo": "그림 넣을 자리", "after": "수업 뒤 읽기", "break": "쉬는 시간", "min": "분", "resume": "다시 시작",
+           "todo": "그림 넣을 자리", "after": "수업 뒤 읽기", "terms": "그림 속 말", "break": "쉬는 시간", "min": "분", "resume": "다시 시작",
            "hook": {"비유": "비유", "기억": "기억", "대비": "대비", "예": "예"}},
     "en": {"goals": "Learning goals", "why": "Why", "but": "But", "discuss": "Group discussion", "think": "Think about it",
            "answer": "Answer", "wrong": "Other choices", "check": "Check yourself", "next": "Next class", "summary": "Today's summary",
-           "todo": "Figure to add", "after": "Read after class", "break": "Break", "min": " min", "resume": "When we come back",
+           "todo": "Figure to add", "after": "Read after class", "terms": "Labels", "break": "Break", "min": " min", "resume": "When we come back",
            "hook": {"비유": "Analogy", "기억": "Remember", "대비": "Contrast", "예": "Example"}},
 }
 PARTICLE = re.compile(r"(으로|에서|에게|까지|부터|보다|처럼|이다|이며|하고|하며|하면|한다|된다|이고|으며|은|는|이|가|을|를|의|에|와|과|도|로|만)$")
@@ -274,7 +274,7 @@ def crop_pieces(size, need, slot_w, slot_h, boxes):
 # 화면 글에 남은 TeX 원문: \( \) 밖에 있으면 학생 화면에 기호가 그대로 보인다
 RAW_TEX = re.compile(r"\\[A-Za-z]+(?:\{[^{}]*\})*(?:\s?[A-Za-z0-9](?![A-Za-z0-9]))?|[A-Za-z0-9]+(?:[_^](?:\{[^{}]*\}|[A-Za-z0-9]+))+")
 DOLLAR_TEX = re.compile(r"\$([^$\n]{1,200})\$")
-TEX_SKIP = {"say", "script", "src", "kind", "img", "label", "widths", "style", "tex", "html", "svg", "file"}
+TEX_SKIP = {"say", "script", "src", "kind", "img", "label", "widths", "style", "tex", "html", "svg", "file", "refs"}
 
 
 def raw_tex_fix(t):
@@ -485,9 +485,12 @@ class Deck:
         self.look = look_css(deck.get("style", {}), self.err)  # style.look 고른 모양 값 → CSS
         self.mat = FIG_MAT if dark_background(self.look + str(deck.get("style", {}).get("css", "") or "")) else 0  # 어두운 장이면 그림에 흰 액자
         self.hx = css_head_extra(deck.get("style", {}).get("css", ""))  # style.css 가 머리에 더한 세로 높이
+        self.used_imgs = {}  # 쓴 그림 파일(절대 경로) → 장 번호 — 교재 쪽 범위의 그림을 빠뜨렸는지 대조
+        self.ko = self.L is LABELS["ko"]
 
     def err(self, code, n, msg):
-        self.problems.append((code, n, msg))
+        if (code, n, msg) not in self.problems:  # 그림 칸을 두 번 재 볼 때(그림 속 말 자리) 같은 알림이 겹치지 않게
+            self.problems.append((code, n, msg))
 
     def header(self, s):
         with _unzoomed():
@@ -632,6 +635,9 @@ class Deck:
         src = self.d.get("source", "")  # 쪽·절(src)은 발표자 노트로만 — 학생 화면엔 교재 이름만
         foot = f'<div class="foot"><span>{esc(src)}</span><span>{n:02d} / {total:02d}</span></div>'
         say = (("자료: " + s["src"] + "\n") if s.get("src") else "") + s.get("say", "") + (("\n원고: " + s["script"]) if s.get("script") else "")
+        refs = [r for r in (s.get("refs") or []) if isinstance(r, dict)]
+        if refs:  # 교과서 밖에서 가져온 숫자·사실의 출처 — 교수가 발표자 노트에서 확인
+            say += "\n출처: " + " / ".join(f"{r.get('what', '')} {r.get('url', '')}".strip() for r in refs)
         notes = f'<aside class="slide-notes">{esc(say)}</aside>'
         title = s.get("title") or s.get("q") or s.get("text") or self.d.get("unit", "")
         after = ' data-after="1"' if s.get("after") else ""
@@ -679,13 +685,17 @@ class Deck:
             self.err(1, self.n, "explain 장에 설명 문단(paras) 없음 — 2~4문장")
         fig = s.get("figure")
         if fig:  # 2단: 왼쪽 그림, 오른쪽 설명+해설
-            fh, fw, figure = self.figure_box(fig, LEFT_W, BOTTOM - y)
             ph = sum(text_h(p, 32, RIGHT_W) + 16 for p in paras)
             nb, nh = self.notes_band(s.get("notes", []), RIGHT_W, 28)
-            self.overflow(ph + nh + (20 if nb else 0), BOTTOM - y, "오른쪽 설명")
-            self.underfill(y + max(fh, ph + nh))
+            fh, fw, figure = self.figure_box(fig, LEFT_W, BOTTOM - y, side=True)
+            tl, th = self.side_terms
+            if th and ph + nh + (20 if nb else 0) + th > BOTTOM - y:  # 오른쪽 칸에 자리가 없으면 그림 아래로
+                fh, fw, figure = self.figure_box(fig, LEFT_W, BOTTOM - y)
+                tl, th = "", 0
+            self.overflow(ph + nh + (20 if nb else 0) + th, BOTTOM - y, "오른쪽 설명·그림 속 말")
+            self.underfill(y + max(fh, ph + nh + th))
             pp = "".join(f"<p>{rich(p)}</p>" for p in paras)
-            return head + f'<div class="split" style="top:{round(y - TOP)}px">{figure}<div class="side"><div class="paras">{pp}</div>{nb}</div></div>'
+            return head + f'<div class="split" style="top:{round(y - TOP)}px">{figure}<div class="side"><div class="paras">{pp}</div>{nb}{tl}</div></div>'
         nb, nh = self.notes_band(s.get("notes", []))
         ph = sum(text_h(p, 36, CW) + 18 for p in paras)
         avail = BOTTOM - nh - GAP_MAIN - y
@@ -843,7 +853,7 @@ class Deck:
         nb, nh = self.notes_band(s.get("notes", []))
         avail = BOTTOM - nh - GAP_MAIN - y - 34
         pw = (CW - 60) / 2
-        fh, fw, figure = self.figure_box(s.get("img", ""), round(pw), avail, None, None)
+        fh, fw, figure = self.figure_box(s.get("img", ""), round(pw), avail, None, None, terms=s.get("terms"), need_read=False)
         m = re.search(r'viewBox="\s*[-\d.]+\s+[-\d.]+\s+([\d.]+)\s+([\d.]+)', svg)
         vw, vh = (float(m.group(1)), float(m.group(2))) if m else (pw, avail)
         sw, sh = fit((vw, vh), pw, avail)
@@ -871,22 +881,28 @@ class Deck:
         wide = self.wide_slot(s, y, s.get("img", ""), s.get("caption"))
         if wide:  # 2단(1060px)에서는 그림 속 글자가 안 읽히지만 본문 폭에서는 읽힘 — 그림을 위에 넓게, 짚기는 아래 두 칸
             bw, bh, lgh = wide
-            fh, fw, figure = self.figure_box(s.get("img", ""), bw, bh, marks, s.get("caption"))
+            fh, fw, figure = self.figure_box(s.get("img", ""), bw, bh, marks, s.get("caption"), terms=s.get("terms"))
             nb, nh = self.notes_band(s.get("notes", []))
             self.underfill(y + fh + 24 + lgh + nh + GAP_MAIN)
             return head + f'<div class="fig-wide">{figure}<ol class="legend legend-wide">{legend}</ol></div>' + nb
-        fh, fw, figure = self.figure_box(s.get("img", ""), LEFT_W, BOTTOM - y, marks, s.get("caption"), alt_wide=False)
         lh = sum(text_h(m.get("text", ""), 30, RIGHT_W - 70) + 14 for m in marks)
         nb, nh = self.notes_band(s.get("notes", []), RIGHT_W, 28)
-        self.overflow(lh + nh + 24, BOTTOM - y, "오른쪽 짚기·해설")
-        self.underfill(y + max(fh, lh + nh + 24))
-        return head + f'<div class="split" style="top:{round(y - TOP)}px">{figure}<div class="side"><ol class="legend">{legend}</ol>{nb}</div></div>'
+        fh, fw, figure = self.figure_box(s.get("img", ""), LEFT_W, BOTTOM - y, marks, s.get("caption"), alt_wide=False, terms=s.get("terms"), side=True)
+        tl, th = self.side_terms
+        if th and lh + nh + 24 + th > BOTTOM - y:  # 오른쪽 칸에 자리가 없으면 그림 아래로
+            fh, fw, figure = self.figure_box(s.get("img", ""), LEFT_W, BOTTOM - y, marks, s.get("caption"), alt_wide=False, terms=s.get("terms"))
+            tl, th = "", 0
+        self.overflow(lh + nh + 24 + th, BOTTOM - y, "오른쪽 짚기·해설·그림 속 말")
+        self.underfill(y + max(fh, lh + nh + 24 + th))
+        return head + f'<div class="split" style="top:{round(y - TOP)}px">{figure}<div class="side"><ol class="legend">{legend}</ol>{nb}{tl}</div></div>'
 
     def wide_slot(self, s, y, fig, caption, marks=None):
         """figure 장의 넓은 배치(그림 위 본문 폭, 짚기 아래 두 칸)에서 그림이 읽히면 (칸 폭, 칸 높이, 짚기 높이), 아니면 None.
         2단에서 이미 읽히는 그림이면 None(2단이 기본)."""
+        terms = s.get("terms")
         if isinstance(fig, dict):
             caption = fig.get("caption", caption)
+            terms = fig.get("terms", terms)
             fig = fig.get("img", "")
         try:
             _, size, need, _, _ = load_img(fig, self.base)
@@ -894,7 +910,8 @@ class Deck:
             return None
         if not need or not size:
             return None
-        caph = 40 if caption else 0
+        tt = " · ".join(f"{t[0]} {t[1]}" for t in terms if isinstance(t, list) and len(t) == 2) if self.ko and isinstance(terms, list) else ""
+        caph = (40 if caption else 0) + (text_h(tt, 26, CW - 150, 1.4) + 14 if tt else 0)
         if fit(size, LEFT_W, BOTTOM - y - caph)[0] + 1 >= need:
             return None
         ms = s.get("marks", []) if marks is None else marks
@@ -905,10 +922,36 @@ class Deck:
             return CW, bh, lgh
         return None
 
-    def figure_box(self, fig, bw, bh, marks=None, caption=None, alt_wide=None):
+    def terms_line(self, terms, fig, bw):
+        """그림 속 외국어 이름표를 한글과 짝지은 줄. 교재 그림 이름표는 그림 픽셀이라 덮어 쓰지 못하므로 그림 바로 아래에 둔다.
+        모델 재량에 맡기면 어떤 판은 한글로 옮기고 어떤 판은 영어 그대로 냈다 — 그림마다 칸을 비우지 못하게 한다."""
+        if not self.ko:
+            return "", 0
+        if terms is None:
+            self.err(1, self.n, f"그림 「{os.path.basename(str(fig))}」에 terms 없음 — 그림을 열어 이름표·축 글자를 [[\"영어\", \"한글\"], …]로 "
+                                "(학생이 영어 이름표를 우리말 용어와 잇게 그림 아래에 찍힘). 글자 없는 사진·이미 한글인 그림이면 terms: []")
+            return "", 0
+        if not isinstance(terms, list) or any(not (isinstance(t, list) and len(t) == 2) for t in terms):
+            self.err(1, self.n, "terms 는 [[\"영어 이름표\", \"한글 용어\"], …] 꼴")
+            return "", 0
+        bad = [t[0] for t in terms if not re.search(r"[가-힣]", str(t[1]))]
+        if bad:
+            self.err(1, self.n, f"terms 「{str(bad[0])[:20]}」의 둘째 칸에 한글 용어가 없음 — 교재·국내 교과서가 쓰는 우리말 용어로")
+        if not terms:
+            return "", 0
+        txt = " · ".join(f"{t[0]} {t[1]}" for t in terms)
+        h = text_h(txt, 26, bw - 150, 1.4) + 14
+        items = " · ".join(f'<span class="te">{esc(str(t[0]))}</span> {esc(str(t[1]))}' for t in terms)
+        return f'<p class="terms"><b>{self.L["terms"]}</b>{items}</p>', h
+
+    def figure_box(self, fig, bw, bh, marks=None, caption=None, alt_wide=None, terms=None, side=False, need_read=True):
         """alt_wide: 그림이 안 읽힐 때 「figure 장으로 바꾸면 넓게 들어감」을 알릴지(None 이면 재 봄, False 면 안 알림 — figure 장 자신)."""
+        # side: 2단 배치 — 「그림 속 말」 줄을 그림 아래가 아니라 오른쪽 칸에 둔다(self.side_terms 로 돌려줌). 그림 아래에 두면
+        # 용어가 많은 그림이 칸 높이를 빼앗겨 왼쪽 칸 4분의 1 크기로 줄고 오른쪽 칸은 비었다.
+        self.side_terms = ("", 0)
         if isinstance(fig, dict):
             caption = fig.get("caption", caption)
+            terms = fig.get("terms", terms)
             if fig.get("svg") and not fig.get("img"):
                 return self.svg_box(fig["svg"], bw, bh, caption)
             if fig.get("todo") and not fig.get("img"):
@@ -922,10 +965,14 @@ class Deck:
         except Exception as e:
             self.err(1, self.n, f"그림 「{fig[:40]}」를 못 읽음({e})")
             return 0, 0, ""
-        caph = 40 if caption else 0
+        self.used_imgs.setdefault(os.path.normpath(fig if os.path.isabs(fig) else os.path.join(self.base, fig)), self.n)
+        tl, th = self.terms_line(terms, fig, RIGHT_W + 150 if side else bw)
+        if side:
+            self.side_terms, tl, th = (tl, th), "", 0
+        caph = (40 if caption else 0) + th
         pad = self.mat  # 어두운 장: 흰 액자 여백만큼 그림을 줄여 자리를 잰다
         w, h = fit(size, bw - 2 * pad, bh - caph - 2 * pad)
-        if need and w + 1 < need:
+        if need and w + 1 < need and need_read:  # pair 장의 원본은 옆 도식이 읽히게 하므로 원본 글자 크기를 따지지 않음
             self.unreadable(fig, size, need, w, bw - 2 * pad, bh - caph - 2 * pad, boxes, meta, alt_wide)
         pins = ""
         for i, m in enumerate(marks or [], 1):
@@ -934,7 +981,7 @@ class Deck:
             if moved is None:
                 self.err(2, self.n, f"짚을 곳 {i} 「{m.get('text', '')[:16]}」 표지가 그림 속 글자를 가리고 120px 안에 비킬 곳이 없음 — x·y 를 그 대상 옆 빈 곳으로")
             pins += f'<span class="pin" style="left:{round(cx - 28 + pad)}px;top:{round(cy - 28 + pad)}px">{i}</span>'
-        cap = f'<figcaption>{rich(caption)}</figcaption>' if caption else ""
+        cap = tl + (f'<figcaption>{rich(caption)}</figcaption>' if caption else "")
         cls = "imgwrap mat" if pad else "imgwrap"
         box = (f'<figure class="fig" style="width:{bw}px"><div class="{cls}" style="width:{round(w) + 2 * pad}px;height:{round(h) + 2 * pad}px">'
                f'<img src="{data}" alt="" style="width:{round(w)}px;height:{round(h)}px">{pins}</div>{cap}</figure>')
@@ -1026,7 +1073,7 @@ class Deck:
         abc = len(ch) >= 2 and all(re.match(rf"^\s*{chr(65 + i)}\s*[.)]\s", c) for i, c in enumerate(ch))
         if abc:
             ch = [re.sub(r"^\s*[A-Z]\s*[.)]\s*", "", c) for c in ch]
-        h = text_h(q, 48, CW, 1.35, True) + sum(text_h(c, 36, CW - 60) + 14 for c in ch)
+        h = 36 + 38 + text_h(q, 54, CW, 1.35, True) + (40 if ch else 0) + sum(text_h(c, 40, CW - 120, 1.4) + 40 + 14 for c in ch)
         self.overflow(h, BOTTOM - TOP - 120, "질문")
         cc = "".join(f"<li>{rich(c)}</li>" for c in ch)
         # 토론 질문은 답 장이 없다 — 진행 순서(개인→조→발표)를 질문 아래에. 정답 장을 억지로 붙여 「정답은 하나가 아니다」가
@@ -1039,6 +1086,19 @@ class Deck:
             self.overflow(h, BOTTOM - TOP - 120, "토론 질문")
         dd = "".join(f'<li><span class="dn">{i}</span><span>{rich(d)}</span></li>' for i, d in enumerate(ds, 1))
         lab = s.get("label", self.L["discuss"] if ds else self.L["think"])
+        fig = s.get("figure")
+        # 질문 한 줄만 있는 장은 화면 대부분이 빈다 — 학생이 무엇을 보고 답할지(그림·보기)가 화면에 있어야 한다
+        if not fig and len(ch) < 2 and not ds:
+            self.err(1, self.n, "질문만 있는 장 — 학생이 보고 답할 것을 화면에: 보기(choices) 2~4개, 또는 생각할 그림(figure: {img, terms} · {svg})")
+        if fig:
+            fh, fw, figure = self.figure_box(fig, LEFT_W, BOTTOM - TOP - 40, side=True)
+            tl, th = self.side_terms
+            qh = th + 40 + text_h(q, 40, RIGHT_W, 1.35, True) + sum(text_h(c, 32, RIGHT_W - 56) + 12 for c in ch) + (30 if ch else 0)
+            qh += (40 + sum(text_h(d, 30, RIGHT_W - 70) + 12 for d in ds)) if ds else 0
+            self.overflow(qh, BOTTOM - TOP - 40, "그림 옆 질문")
+            return (f'<div class="qsplit">{figure}<div class="qside"><div class="label">{rich(lab)}</div><p class="qtext">{rich(q)}</p>'
+                    + (f'<ol class="choices"{ABC_TYPE if abc else ""}>{cc}</ol>' if cc else "")
+                    + (f'<ol class="discuss">{dd}</ol>' if dd else "") + tl + "</div></div>")
         return (f'<div class="qbox"><div class="label">{rich(lab)}</div><p class="qtext">{rich(q)}</p>' + (f'<ol class="choices"{ABC_TYPE if abc else ""}>{cc}</ol>' if cc else "")
                 + (f'<ol class="discuss">{dd}</ol>' if dd else "") + "</div>")
 
@@ -1048,6 +1108,8 @@ class Deck:
         if not a or len(why) < 2:
             self.err(1, self.n, "해설 장은 답(answer)과 까닭(why) 2개 이상")
         wrong = s.get("wrong", [])
+        if isinstance(wrong, str):
+            wrong = [wrong] if wrong.strip() else []
         q = f'<p class="qsmall">{rich(s["q"])}</p>' if s.get("q") else ""
         h = ((text_h(s.get("q", ""), 30, CW) + 20) if q else 0) + 38 + text_h(a, 44, CW, 1.4, True) + 50 + sum(text_h(w, 34, CW - 34) + 14 for w in why)
         h += (70 + sum(text_h(w, 30, CW - 34) + 10 for w in wrong)) if wrong else 0
@@ -1377,6 +1439,10 @@ em.hi { font-style:normal; font-weight:700; color:var(--acc2); }
 .imgwrap.mat { box-sizing:border-box; padding:20px; background:#fff; border-radius:16px; }
 .pin { position:absolute; width:56px; height:56px; border-radius:50%%; background:var(--acc); color:var(--on-acc); font-size:30px; font-weight:800; display:flex; align-items:center; justify-content:center; border:3px solid #fff; }
 figcaption { font-size:24px; color:var(--mute); margin-top:12px; }
+.terms { font-size:26px; line-height:1.4; margin-top:14px; color:var(--ink2); }
+.terms b { font-size:24px; font-weight:800; color:var(--acc); margin-right:14px; }
+.terms .te { color:var(--mute); }
+.side .terms, .qside .terms { margin-top:auto; padding-top:24px; }
 .legend { list-style:none; }
 .legend li { display:flex; gap:16px; font-size:30px; line-height:1.45; margin-bottom:14px; }
 .mk { flex:none; width:48px; height:48px; border-radius:50%%; background:var(--acc); color:var(--on-acc); font-size:26px; font-weight:800; display:flex; align-items:center; justify-content:center; }
@@ -1499,6 +1565,13 @@ h1 { font-size:80px; font-weight:800; line-height:1.15; letter-spacing:-0.03em; 
 .qtext { font-size:48px; font-weight:800; line-height:1.35; }
 .choices { margin-top:30px; padding-left:56px; }
 .choices li { font-size:36px; line-height:1.5; margin-bottom:14px; }
+.qbox .qtext { font-size:54px; }
+.qbox .choices { padding-left:0; list-style-position:inside; display:grid; gap:14px; margin-top:40px; }
+.qbox .choices li { font-size:40px; line-height:1.4; margin:0; padding:18px 34px; border:2px solid var(--line); border-radius:12px; }
+.qsplit { margin:auto 0; display:flex; gap:120px; align-items:center; }
+.qside { width:%(rightw)dpx; border-top:4px solid var(--acc); padding-top:30px; }
+.qside .qtext { font-size:40px; }
+.qside .choices li { font-size:32px; }
 .abox { margin:auto 0; }
 .qsmall { font-size:30px; color:var(--mute); margin-bottom:20px; }
 .atext { font-size:44px; font-weight:800; line-height:1.4; color:var(--acc); }
@@ -1576,6 +1649,55 @@ def scope_checks(deck, dk):
             dk.err(1, None, f"scope 「{t}」 에 slides(넣은 장)도 out(뺀 까닭)도 없음")
     return (f"넣음 {len(ins)}: " + ", ".join(ins) + (f" / 읽기 {len(reads)}: " + ", ".join(reads) if reads else "")
             + (f" / 뺌 {len(outs)}: " + ", ".join(outs) if outs else " / 뺌 없음"))
+
+
+FIG_MIN_W = 250  # 이보다 좁은 그림은 아이콘·장식으로 보고 범위 대조에서 뺌
+
+
+def media_checks(deck, dk):
+    """교재 쪽 범위(deck.pages) 안의 교재 그림을 다 썼는지. 스킬 없이 만든 교안이 교재 그림을 더 많이 넣었다 —
+    모델이 고른 몇 개만 넣으면 학생은 교재에서 본 그림을 교안에서 못 찾는다. 안 쓸 그림은 figures_out 에 까닭과 함께."""
+    idx_dirs = {os.path.dirname(p) for p in dk.used_imgs if os.path.exists(os.path.join(os.path.dirname(p), "index.json"))}
+    if not idx_dirs:
+        return None
+    pages = deck.get("pages")
+    if isinstance(pages, str) and re.match(r"^\s*\d+\s*-\s*\d+\s*$", pages):
+        pages = [int(x) for x in pages.split("-")]
+    if not (isinstance(pages, list) and len(pages) == 2 and all(isinstance(x, int) for x in pages)):
+        dk.err(1, None, "교재 그림을 쓰는 덱은 pages 칸에 이번 수업이 다루는 교재 쪽(PDF 쪽 번호 [처음, 끝], 앞뒤 절에서 이어 쓰는 쪽까지) — "
+                        "빌더가 그 쪽들의 그림을 다 썼는지 대조함")
+        return None
+    lo, hi = min(pages), max(pages)
+    out = {}
+    for o in deck.get("figures_out", []) or []:
+        f, why = str((o or {}).get("file", "")), str((o or {}).get("why", "")).strip()
+        if len(why) < 6:
+            dk.err(1, None, f"figures_out 「{f}」 의 why 가 짧음 — 왜 안 넣는지 한 줄(「(다른 그림)과 같은 내용」 「다음 주차 범위」)")
+        out[os.path.basename(f)] = why
+    missing, total, used, skipped = [], 0, 0, 0
+    for d in sorted(idx_dirs):
+        try:
+            data = json.load(open(os.path.join(d, "index.json"), encoding="utf-8"))
+        except Exception:
+            continue
+        for es in data.get("images", {}).values():
+            for e in es:
+                pg = e.get("page")
+                if not isinstance(pg, int) or not lo <= pg <= hi or (e.get("width") or 0) < FIG_MIN_W:
+                    continue
+                total += 1
+                name = os.path.basename(e.get("file", ""))
+                if os.path.normpath(os.path.join(d, name)) in dk.used_imgs:
+                    used += 1
+                elif name in out:
+                    skipped += 1
+                else:
+                    missing.append((pg, name))
+    if missing:
+        dk.err(1, None, f"교재 {lo}~{hi}쪽 그림 {total}개 가운데 {len(missing)}개를 안 씀(" + ", ".join(f"{p}쪽 {f}" for p, f in missing[:8])
+               + ("…" if len(missing) > 8 else "") + ") — 그 그림을 짚는 장(figure·explain·pair, 질문 장의 그림)을 넣거나, "
+               "안 쓸 까닭이 있으면 figures_out: [{\"file\": \"(파일)\", \"why\": \"(까닭)\"}]")
+    return f"교재 {lo}~{hi}쪽 그림 {total}개 · 넣음 {used} · 뺌 {skipped}" + (f" · 빠짐 {len(missing)}" if missing else "")
 
 
 def deck_checks(deck, dk, prof=None):
@@ -1673,7 +1795,7 @@ def shape_checks(sl, dk):
                "같은 틀을 장마다 채운 것인지 봄. 그 장에서만 할 말이 무엇인지로 장 종류와 칸을 다시 고름")
 
 
-SCREEN_SKIP = {"say", "script", "src", "kind", "img", "label", "widths", "style"}
+SCREEN_SKIP = {"say", "script", "src", "kind", "img", "label", "widths", "style", "refs"}
 SENT_SKIP = SCREEN_SKIP | {"title", "kicker", "sections", "current", "q", "tex", "svg", "html", "hook"}
 
 
@@ -1720,6 +1842,131 @@ def screen_text(slide, keep_label=False):
                 walk(x, k)
     walk(slide)
     return re.sub(r"\s+", "", plain(" ".join(out)))
+
+
+# 대조에서 빼는 칸: 발표자 노트·원고, 그림 설명(그림 번호), 보기(지어낸 오답 보기), 그림 속 말, 다음 시간, 출처
+NUM_SKIP = SCREEN_SKIP | {"caption", "choices", "terms", "next", "svg", "html", "tex", "code", "output", "trace", "kicker", "label", "q"}
+# 교과서 사실이 아닌 숫자: 장·절·쪽·주차·시간·차례·개수, 그림·표 번호, 수업 안 번호
+NUM_NOT_FACT = re.compile(r"(?:그림|표|Figure|Table|Fig\.)\s*\d+(?:[.\-]\d+)*|\d+(?:\.\d+)?\s*(?:장|절|쪽|주차|주|분|초|번|개|차|단계|가지|명|시간|째|교시|학년|학기|줄|칸)")
+NUM_TOKEN = re.compile(r"(?<![\d.])\d{1,3}(?:,\d{3})+(?:\.\d+)?|(?<![\d.])\d+(?:\.\d+)?")
+
+
+def _nums(text):
+    text = NUM_NOT_FACT.sub(" ", re.sub(r"\\\((.+?)\\\)", r" \1 ", text))
+    out = set()
+    for t in NUM_TOKEN.findall(text):
+        t = t.replace(",", "")
+        if "." not in t and len(t) < 2:  # 한 자리 정수(첫째, 2배, H₂ 의 2)는 대조하지 않음
+            continue
+        out.add(t.rstrip("0").rstrip(".") if "." in t else t)
+    return out
+
+
+def errata_values(deck, dk):
+    """교재 오기(errata): [{page, book, fixed, why}]. 고친 값은 교과서 대조에서 통과, 틀린 값이 화면에 남으면 알림.
+    스킬 없이 만든 교안이 그림 속 숫자까지 읽어 교재 오기를 잡았다 — 「교과서에 있다」는 「맞다」가 아니다."""
+    fixed, wrong = set(), set()
+    for e in deck.get("errata") or []:
+        e = e if isinstance(e, dict) else {}
+        if not isinstance(e.get("page"), int) or not str(e.get("book", "")).strip() or not str(e.get("fixed", "")).strip() or len(str(e.get("why", "")).strip()) < 6:
+            dk.err(1, None, "errata 는 [{\"page\": (교재 쪽 번호), \"where\": \"어디(그림·예제·식 번호와 항목)\", \"book\": \"교재에 찍힌 값만\", \"fixed\": \"고친 값만\", \"why\": \"맞다고 본 근거(다른 쪽·식·단위)\"}] 꼴")
+            continue
+        f = _nums(str(e["fixed"]))
+        fixed |= f
+        wrong |= _nums(str(e["book"])) - f
+    return fixed, wrong
+
+
+def errata_line(deck):
+    es = [e for e in deck.get("errata") or [] if isinstance(e, dict) and e.get("book") and e.get("fixed")]
+    if not es:
+        return None
+    return f"{len(es)}곳 — " + " / ".join(f"{e.get('page')}쪽{' ' + str(e['where']) if e.get('where') else ''} 「{e['book']}」→「{e['fixed']}」({e.get('why', '')})" for e in es)
+
+
+def textbook_checks(deck, dk):
+    """화면 숫자가 교과서 글(extract_media 가 index.json pages.body 에 적은 글자층)에 있는지. 스킬 없이 만든 교안은 숫자를 어디서
+    가져왔는지 확인하지 않는다 — 교과서 범위에 있으면 통과, 다른 쪽에만 있으면 알림, 어디에도 없으면 웹 출처(refs) 없이는 돌려보냄."""
+    dirs = {os.path.dirname(p) for p in dk.used_imgs if os.path.exists(os.path.join(os.path.dirname(p), "index.json"))}
+    if deck.get("media"):
+        dirs.add(os.path.normpath(os.path.join(dk.base, str(deck["media"]))))
+    bodies, broken = {}, set()
+    for d in sorted(dirs):
+        try:
+            data = json.load(open(os.path.join(d, "index.json"), encoding="utf-8"))
+        except Exception:
+            continue
+        for k, v in (data.get("pages") or {}).items():
+            if isinstance(v, dict) and v.get("body") and str(k).isdigit():
+                bodies[int(k)] = bodies.get(int(k), "") + " " + v["body"]
+            elif isinstance(v, dict) and str(k).isdigit():
+                broken.add(int(k))
+    if not bodies:
+        return None
+    pages = deck.get("pages")
+    if isinstance(pages, str) and re.match(r"^\s*\d+\s*-\s*\d+\s*$", pages):
+        pages = [int(x) for x in pages.split("-")]
+    lo, hi = (min(pages), max(pages)) if isinstance(pages, list) and len(pages) == 2 and all(isinstance(x, int) for x in pages) else (min(bodies), max(bodies))
+    book = {pg: _nums(t) for pg, t in bodies.items()}
+    inside = set().union(*[v for pg, v in book.items() if lo <= pg <= hi] or [set()])
+    fixed, wrong = errata_values(deck, dk)
+    wrong -= inside  # 교재 글의 다른 곳에 바른 값으로 나오는 숫자는 알리지 않음(같은 숫자가 다른 핵종·항목의 바른 값)
+    inside |= fixed
+    total = in_n = web = 0
+    outside, missing = [], []
+    for n, sl in enumerate(deck.get("slides", []), 1):
+        refs = sl.get("refs") or []
+        good_refs = [r for r in refs if isinstance(r, dict) and re.match(r"^https?://\S+$", str(r.get("url", "")).strip())]
+        if refs and (not isinstance(refs, list) or len(good_refs) != len(refs)):
+            dk.err(1, n, "refs 는 [{\"url\": \"https://… (찾아 확인한 쪽 주소)\", \"what\": \"무엇을 가져왔나\"}] 꼴 — 이름·사이트 이름만 적지 않음")
+        out = []
+
+        def walk(v, k=None):
+            if k in NUM_SKIP:
+                return
+            if isinstance(v, str):
+                out.append(v)
+            elif isinstance(v, dict):
+                for kk, vv in v.items():
+                    walk(vv, kk)
+            elif isinstance(v, list):
+                for x in v:
+                    walk(x, k)
+        walk(sl)
+        shown = _nums(" ".join(out))
+        for t in sorted(shown & wrong):
+            dk.err(0, n, f"화면 숫자 「{t}」는 errata 에 교재가 틀렸다고 적은 값 — 고친 값으로 바꾸거나, 교재 값을 일부러 보이는 것이면(오기 짚기) 그대로")
+        for t in sorted(shown):
+            total += 1
+            if t in inside:
+                in_n += 1
+                continue
+            if good_refs:
+                web += 1
+                continue
+            where = sorted(pg for pg, v in book.items() if t in v)
+            if where:
+                outside.append((n, t, where))
+            else:
+                missing.append((n, t))
+    for n, t, where in outside:
+        dk.err(0, n, f"화면 숫자 「{t}」가 이번 범위({lo}~{hi}쪽)가 아닌 교과서 {', '.join(map(str, where[:3]))}쪽에 있음 — 그 쪽 내용이 맞는지 보고, 맞으면 src 에 그 쪽을 적음")
+    blind = sorted(pg for pg in broken - set(bodies) if lo <= pg <= hi)
+    if blind and missing:  # 범위 안에 글자층이 깨진 쪽(스캔·글꼴 깨짐)이 있으면 거기 있을 수 있음 — 돌려보내지 않고 한 줄 알림
+        by = {}
+        for n, t in missing:
+            by.setdefault(n, []).append(t)
+        dk.err(0, None, f"교과서 글에서 못 찾은 화면 숫자 {len(missing)}개(" + ", ".join(f"{n}장 {'·'.join(ts[:4])}" for n, ts in list(by.items())[:8])
+               + f") — 글자층이 깨진 쪽({', '.join(map(str, blind[:6]))}쪽)이나 그림 글자로 찍힌 숫자일 수 있음. 그 쪽 그림을 열어 확인하고, 교과서에 없으면 고치거나 refs")
+        unsure, missing = len(missing), []
+    else:
+        unsure = 0
+    for n, t in missing:
+        dk.err(1, n, f"화면 숫자 「{t}」가 교과서에 없음({min(bodies)}~{max(bodies)}쪽 글자층 대조) — 교과서 숫자로 고치거나, "
+                     "교과서 밖에서 찾아 확인한 숫자면 그 장 refs 에 [{\"url\": \"https://…\", \"what\": \"…\"}], 근거가 없으면 지움")
+    tail = f" · 대조하지 못한 쪽 {', '.join(map(str, blind))}(글자층 깨짐)" if blind else ""
+    tail = (f" · 못 찾음 {unsure}(확인 필요)" if unsure else "") + tail
+    return f"화면 숫자 {total}개 · 교과서 범위 {in_n} · 웹 출처 {web} · 범위 밖 {len(outside)} · 없음 {len(missing)}" + tail
 
 
 def reason_checks(deck, dk, base):
@@ -1972,6 +2219,15 @@ def main():
     if scope_line:
         print(f"[범위] {scope_line} — 이 줄을 수업 계획표의 다룰 범위로 교수에게 보여 줘요. 표준 교과서 그 절에 있는데 여기 없는 하위 주제가 떠오르면 넣거나(시간이 모자라면 읽기용 장 after) 뺌 까닭을 적고 다시 찍어요")
     reason_checks(deck, dk, base)
+    media_line = media_checks(deck, dk)
+    book_line = textbook_checks(deck, dk)
+    if media_line:
+        print(f"[교재 그림] {media_line}")
+    if book_line:
+        print(f"[교과서 대조] {book_line}")
+    err_line = errata_line(deck)
+    if err_line:
+        print(f"[교재 오기] {err_line} — 이 표를 교수에게 그대로 전해요(학생 책과 화면이 다르니 수업 전에 확인)")
     if prof:
         print(f"[본보기] {prof.get('source', 'style_profile.json')} — 모양은 style.look(바탕·글자색·칸 모양·머리 줄·제목색)과 필요하면 style.css 로 본보기를 따름")
         st = deck.get("style", {})
@@ -2012,6 +2268,24 @@ def main():
            + "\n".join(parts) + "\n</div>\n" + SCRIPT + "\n</body>\n</html>\n")
     with open(out, "w", encoding="utf-8") as fh:
         fh.write(doc)
+    # 그려 보고 빈 장을 잰다(스킬 없이 만든 교안도 그려 보고 빈 장을 채웠다). 꼴·넘침이 남았으면 다시 찍을 테니 건너뜀
+    sheet_note = ""
+    if not any(c in (1, 2) for c, _, _ in dk.problems) and os.environ.get("LECTURE_NO_SHOOT") != "1":
+        try:
+            sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+            import shoot_deck
+            r = shoot_deck.shoot(out, os.path.dirname(os.path.abspath(out)), [s.get("kind") for s in sl])
+        except Exception:
+            r = None
+        if r:
+            for n, b in r[0]:
+                if b is not None and b > shoot_deck.EMPTY_LIMIT:
+                    dk.err(4, n, f"그려 보니 본문 칸의 {round(b * 100)}%가 빔 — 그 장에서 보일 그림(교재 그림·figure.svg)을 넣거나, 그림이 작으면 "
+                                 "figure 장(넓은 배치)으로, 할 말이 적으면 앞뒤 장과 합침. 문장을 지어 채우지 않음")
+            sheet_note = (f"모든 장을 {', '.join(os.path.basename(p) for p in r[1])} 에 모아 찍었어요: 열어서 작은 그림·빈 곳·잘린 글·겹침을 학생 눈으로 보고 "
+                          "고칠 장은 고쳐 다시 찍어요 · ")
+        else:
+            sheet_note = "브라우저가 없어 장을 그려 보지 못했어요(빈 곳·잘림 확인 안 됨) · "
     names = {1: "꼴", 2: "넘침", 4: "빔", 0: "살펴볼 것"}
     for code, n, msg in dk.problems:
         print(f"[{names[code]}] " + (f"{n}장: " if n else "") + msg)
@@ -2111,7 +2385,8 @@ def main():
                     + f")을 {', '.join(os.path.basename(p) for p in shots)} 에 원고와 나란히 찍었어요: 열어서 그림이 그 장 원고와 맞는지 봐요"
                     "(위아래·안팎·높낮이, 이름표가 가리키는 것, 화살표 방향, 이름표끼리·선과 겹침). 틀린 곳은 고쳐 다시 찍고, "
                     "모양 자체가 정답인 그림을 바르게 못 그리겠으면 찾은 도판(figure.todo)으로 · " + tail)
-    print(f"장 {len(sl)}개 → {out} · " + (tail if not codes else "고칠 것: " + ", ".join(names[c] for c in sorted(codes))))
+    tail = sheet_note + tail
+    print(f"장 {len(sl)}개 → {out} · " + (tail if not codes else sheet_note + "고칠 것: " + ", ".join(names[c] for c in sorted(codes))))
     sys.exit(1 if 1 in codes else 2 if 2 in codes else 4 if 4 in codes else 0)
 
 
@@ -2130,7 +2405,9 @@ def run(src, out="slides.html"):
         sys.argv = argv
     folder = os.path.dirname(os.path.abspath(out))
     shots = sorted(f for f in os.listdir(folder) if re.match(r"figs(-\d+)?\.png$", f))
-    if shots and code == 0:  # 손그림은 꼴·넘침이 없을 때만 새로 찍힘 — 그 밖엔 옛 판일 수 있음
+    if code in (0, 4) and os.path.exists(os.path.join(folder, "sheet.jpg")):  # 모아 보기는 꼴·넘침이 없을 때 새로 찍힘
+        shots = ["sheet.jpg"] + (shots if code == 0 else [])
+    if shots and code in (0, 4):  # 손그림은 꼴·넘침이 없을 때만 새로 찍힘 — 그 밖엔 옛 판일 수 있음
         try:
             from IPython.display import Image, display
             for f in shots:

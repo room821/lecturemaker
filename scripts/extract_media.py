@@ -269,6 +269,8 @@ def pdf_figures(path, pages_spec):
         page = doc[pno - 1]
         area = page.rect.width * page.rect.height
         st = {"text": text_state(page.get_text()), "scan": False, "figures": 0}
+        if st["text"] == "ok":  # 빌더가 화면 숫자를 교과서 글과 대조(build_deck textbook_checks)
+            st["body"] = re.sub(r"\s+", " ", page.get_text()).strip()
         rects = []
         for info in page.get_image_info(xrefs=True):
             r = fitz.Rect(info["bbox"]) & page.rect

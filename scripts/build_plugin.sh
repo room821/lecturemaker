@@ -43,7 +43,7 @@ copy_skill() { # <원본 폴더> <스킬 이름> <넣을 목록...>
 # 교안: 개발용 갤러리·설치 스크립트·dist 는 넣지 않는다
 copy_skill "$DECK_DIR" lecture-deck \
   SKILL.md LICENSE reference catalogs examples \
-  scripts/build_deck.py scripts/check_deck.mjs scripts/check_deck.py scripts/shoot_figs.py scripts/extract_media.py scripts/style_profile.py
+  scripts/build_deck.py scripts/check_deck.mjs scripts/check_deck.py scripts/shoot_figs.py scripts/shoot_deck.py scripts/floor_check.py scripts/extract_media.py scripts/style_profile.py
 
 # 시각 자료: 개발용 갤러리(index.html)는 넣지 않는다
 copy_skill "$SIM_DIR" lecture-sim \

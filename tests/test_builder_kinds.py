@@ -58,6 +58,7 @@ def body_slide(kind, **kw):
 
 def insert(*slides, at=2):
     def edit(deck):
+        deck.setdefault("pages", [1, 99])  # 교재 그림을 쓰는 덱은 다루는 쪽 범위가 있어야 함
         for k, s in enumerate(slides):
             deck["slides"].insert(at + k, s)
     return edit
@@ -133,7 +134,7 @@ def media_prep(w, h, need, box=(0.1, 0.2, 0.9, 0.6), page=5, text_boxes=None):
 
 def fig_slide(**kw):
     s = body_slide("figure", img="book/p05-fig1.webp", caption="Co-60 붕괴 도식",
-                   marks=[{"x": 0.3, "y": 0.5, "text": "베타 붕괴 뒤 들뜬 Ni-60"}, {"x": 0.7, "y": 0.5, "text": "감마선 두 개"}])
+                   marks=[{"x": 0.3, "y": 0.5, "text": "베타 붕괴 뒤 들뜬 Ni-60"}, {"x": 0.7, "y": 0.5, "text": "감마선 두 개"}], terms=[])
     s.update(kw)
     return s
 
