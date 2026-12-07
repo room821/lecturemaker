@@ -8,7 +8,7 @@
 
 | 쓰는 곳 | 설치 |
 |---|---|
-| Claude Code | `/plugin marketplace add room821/lecturemaker` 다음 `/plugin install lecture-deck@room821` |
+| Claude Code | `/plugin marketplace add room821/lecturemaker` 다음 `/plugin install lecture-deck@room821` (시각 자료 스킬은 `lecture-sim@room821`) |
 | Claude(claude.ai·데스크톱 앱) | [릴리스](https://github.com/room821/lecturemaker/releases/latest)에서 `lecture-deck.zip` 을 받아 설정 → 기능 → 스킬 올리기(「코드 실행 및 파일 만들기」를 켠 뒤) |
 | Codex | `git clone https://github.com/room821/lecturemaker ~/.agents/skills/lecture-deck` 뒤 Codex 다시 시작 |
 | Gemini CLI | `gemini skills install https://github.com/room821/lecturemaker` |
