@@ -12,7 +12,7 @@
 | Claude(claude.ai·데스크톱 앱) | [릴리스](https://github.com/room821/lecturemaker/releases/latest)에서 `lecture-deck.zip` 을 받아 설정 → 기능 → 스킬 올리기(「코드 실행 및 파일 만들기」를 켠 뒤) |
 | Codex | `git clone https://github.com/room821/lecturemaker ~/.agents/skills/lecture-deck` 뒤 Codex 다시 시작 |
 | Gemini CLI | `gemini skills install https://github.com/room821/lecturemaker` |
-| ChatGPT·Gemini 웹 | [릴리스](https://github.com/room821/lecturemaker/releases/latest)의 `교안-지시문.md` 와 `교안-코드.zip` 두 파일을 대화에 올리고 「n주차 교안 만들어 줘」 |
+| ChatGPT·Gemini 웹 | [릴리스](https://github.com/room821/lecturemaker/releases/latest)의 `lecture-deck-chat.md`(지시문)와 `lecture-deck-chat-code.zip`(코드) 두 파일을 대화에 올리고 「n주차 교안 만들어 줘」 |
 
 만든 `slides.html` 은 페디 반 → n주차 → 교안 → 파일 올리기로 올린다.
 
