@@ -1,0 +1,8 @@
+{
+  "name": "lecture-deck",
+  "version": "1.0.0",
+  "description": "대학 수업 교안(슬라이드)을 페디(phedy.ai) 반에 그대로 올릴 수 있는 HTML 한 파일로 만든다.",
+  "author": { "name": "room821" },
+  "homepage": "https://phedy.ai",
+  "keywords": ["교안", "슬라이드", "대학 수업", "lecture", "slides"]
+}

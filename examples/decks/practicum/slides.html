@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="generator" content="phedy build_deck">
+<title>기본간호학 실습 · 9주차 · 근육주사</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+<style>
+:root { --ink:#111111; --ink2:#3F3F46; --mute:#52525B; --line:#D4D4D8; --sub:#F4F4F5; --paper:#fff; --acc:#B3261E; --on-acc:#ffffff; --acc2:#B3261E; --accs:color-mix(in srgb, var(--acc) 9%, white); }
+* { box-sizing:border-box; margin:0; padding:0; }
+body { background:#E4E4E7; font-family:'Pretendard Variable','Pretendard',sans-serif; word-break:keep-all; color:var(--ink); }
+.slide { display:block; position:relative; width:1920px; height:1080px; margin:0 auto 40px; background:var(--paper); overflow:hidden; }
+.slide-notes { display:none; }
+.top { position:absolute; left:72px; right:72px; top:40px; height:60px; display:flex; justify-content:space-between; align-items:center; border-bottom:1px solid var(--line); font-size:24px; color:var(--mute); }
+.top b { color:var(--ink); }
+.foot { position:absolute; left:72px; right:72px; bottom:30px; height:56px; display:flex; justify-content:space-between; align-items:center; border-top:1px solid var(--line); font-size:24px; color:var(--mute); }
+.body { position:absolute; left:72px; right:72px; top:128px; bottom:110px; display:flex; flex-direction:column; }
+.head .kicker { font-size:26px; font-weight:700; color:var(--acc); margin-bottom:8px; }
+h2 { font-size:54px; font-weight:800; line-height:1.2; letter-spacing:-0.02em; }
+.lead { margin-top:22px; font-size:36px; font-weight:700; line-height:1.45; color:var(--ink2); }
+.main { margin:auto 0; flex:none; }
+.notes { margin-top:auto; list-style:none; border-top:2px solid var(--ink); padding-top:18px; }
+.notes li { position:relative; padding-left:34px; font-size:30px; line-height:1.45; margin-bottom:8px; color:var(--ink2); }
+.notes li::before { content:''; position:absolute; left:4px; top:19px; width:12px; height:12px; background:var(--acc); }
+.why { margin-top:20px; display:flex; gap:28px; align-items:flex-start; border-top:1px solid var(--line); border-bottom:1px solid var(--line); padding:12px 0; }
+.why > b { flex:none; width:56px; font-size:30px; font-weight:800; color:var(--acc); line-height:1.45; }
+.why .wq { font-size:30px; font-weight:700; line-height:1.45; }
+.why .wa { font-size:30px; line-height:1.45; color:var(--ink2); margin-top:6px; }
+.hook { margin-top:20px; display:flex; gap:22px; align-items:baseline; background:var(--accs); border-left:6px solid var(--acc); padding:12px 22px; font-size:30px; line-height:1.45; }
+.hook b { flex:none; color:var(--acc); font-weight:800; }
+.hook .lim { color:var(--mute); margin-left:12px; }
+em.hi { font-style:normal; font-weight:700; color:var(--acc2); }
+.pair { display:flex; gap:60px; margin-top:28px; }
+.pair .pane { flex:1; display:flex; flex-direction:column; }
+.pair .pane .tag { font-size:24px; font-weight:800; color:var(--mute); margin-bottom:10px; }
+.pair svg { display:block; }
+.paras { margin-top:28px; }
+.paras p { font-size:36px; line-height:1.45; margin-bottom:18px; }
+.split { position:absolute; left:0; right:0; bottom:0; display:flex; gap:120px; }
+.split .side { width:668px; display:flex; flex-direction:column; }
+.split .side .paras { margin-top:0; }
+.split .side .paras p { font-size:32px; margin-bottom:16px; }
+.split .side .notes li { font-size:28px; }
+.fig { flex:none; }
+.imgwrap { position:relative; }
+.imgwrap img { display:block; }
+.imgwrap.mat { box-sizing:border-box; padding:20px; background:#fff; border-radius:16px; }
+.pin { position:absolute; width:56px; height:56px; border-radius:50%; background:var(--acc); color:var(--on-acc); font-size:30px; font-weight:800; display:flex; align-items:center; justify-content:center; border:3px solid #fff; }
+figcaption { font-size:24px; color:var(--mute); margin-top:12px; }
+.legend { list-style:none; }
+.legend li { display:flex; gap:16px; font-size:30px; line-height:1.45; margin-bottom:14px; }
+.mk { flex:none; width:48px; height:48px; border-radius:50%; background:var(--acc); color:var(--on-acc); font-size:26px; font-weight:800; display:flex; align-items:center; justify-content:center; }
+table { margin-top:28px; width:100%; border-collapse:collapse; table-layout:fixed; font-size:32px; line-height:1.35; border-top:2px solid var(--ink); border-bottom:2px solid var(--ink); }
+th, td { padding:17px 18px; text-align:left; vertical-align:top; border-bottom:1px solid var(--line); }
+th { font-weight:800; border-bottom:1px solid var(--ink); }
+td:first-child { font-weight:700; }
+table.compare { border-collapse:separate; border-spacing:16px 0; width:calc(100% + 32px); margin-left:-16px; margin-right:-16px; border:0; }
+table.compare th:nth-child(2), table.compare th:nth-child(3) { color:var(--acc); background:var(--accs); border-bottom:3px solid var(--acc); }
+table.compare td:nth-child(2), table.compare td:nth-child(3) { background:var(--sub); }
+table.compare th:first-child { border-bottom:0; }
+table.dense { font-size:28px; line-height:1.3; }
+td.num, th.num { text-align:right; font-variant-numeric:tabular-nums; }
+table.dense th, table.dense td { padding:10px 18px; }
+.map { margin-top:28px; }
+.root { width:420px; margin:0 auto 24px; background:var(--ink); color:var(--paper); font-size:34px; font-weight:800; text-align:center; padding:14px; }
+.cols { display:grid; gap:32px; }
+.col .q { border-top:4px solid var(--acc); background:var(--accs); font-size:32px; font-weight:800; line-height:1.3; padding:14px 20px 18px; color:var(--acc); }
+.col .item { margin-top:16px; border:1px solid var(--line); padding:14px 20px; }
+.col .name { font-size:32px; font-weight:800; line-height:1.3; }
+.col .ex { font-size:26px; color:var(--mute); line-height:1.35; margin-top:4px; }
+.steps { margin-top:28px; display:grid; gap:56px; }
+.step { position:relative; border:2px solid var(--line); border-top:4px solid var(--acc); padding:16px 22px 18px; }
+.step + .step::before { content:''; position:absolute; left:-44px; top:50%; margin-top:-16px; border-style:solid; border-width:16px 0 16px 22px; border-color:transparent transparent transparent var(--acc); }
+.step .num { width:64px; height:64px; border-radius:50%; background:var(--acc); color:var(--on-acc); font-size:32px; font-weight:800; display:flex; align-items:center; justify-content:center; margin-bottom:16px; }
+.step .name { font-size:32px; font-weight:800; line-height:1.3; margin-bottom:10px; }
+.step .desc { font-size:28px; line-height:1.4; color:var(--ink2); }
+.formula { margin-top:28px; background:var(--sub); border-top:2px solid var(--ink); padding:30px; text-align:center; font-size:60px; }
+.code { margin-top:28px; background:var(--sub); border-top:2px solid var(--ink); padding:28px 28px; font-family:'D2Coding','JetBrains Mono',ui-monospace,Menlo,Consolas,monospace; font-size:28px; line-height:1.5; white-space:pre; color:var(--ink); }
+.code .cl { position:relative; }
+.code .cl.on { background:var(--accs); margin:0 -28px; padding:0 28px; }
+.code .cl.on::before { content:''; position:absolute; left:0; top:0; bottom:0; width:6px; background:var(--acc); }
+.code .ln { display:inline-block; min-width:2ch; margin-right:30px; text-align:right; color:var(--mute); user-select:none; }
+.code .cm { color:var(--mute); }
+.code-split { display:flex; gap:48px; align-items:flex-start; }
+.code-split .code { flex:none; }
+.code-side { flex:1; margin-top:28px; }
+table.trace { margin-top:0; font-size:28px; line-height:1.3; }
+table.trace th, table.trace td { padding:12px 12px; }
+.out { margin-top:24px; border:2px solid var(--line); }
+.out:first-child { margin-top:0; }
+.out-label { font-size:24px; font-weight:800; color:var(--mute); padding:8px 20px 0; }
+.out pre { font-family:'D2Coding','JetBrains Mono',ui-monospace,Menlo,Consolas,monospace; font-size:28px; line-height:1.5; padding:0 20px 20px; white-space:pre; }
+.syms { display:grid; grid-template-columns:1fr 1fr; gap:12px 48px; margin-top:24px; }
+.sym { display:flex; gap:24px; align-items:baseline; font-size:32px; }
+.sym [data-tex] { min-width:90px; font-size:38px; }
+.derive { margin-top:28px; border-top:2px solid var(--ink); }
+.dl { display:grid; grid-template-columns:56px 1.25fr 1fr; gap:32px; align-items:center; padding:14px 0; border-bottom:1px solid var(--line); }
+.dn { width:44px; height:44px; border-radius:50%; background:var(--accs); color:var(--acc); font-size:24px; font-weight:800; display:flex; align-items:center; justify-content:center; }
+.dt { font-size:40px; overflow:hidden; }
+.dt .katex-display { margin:0; text-align:left; }
+.dt .katex-display > .katex { text-align:left; }
+.dw { font-size:28px; line-height:1.4; color:var(--ink2); }
+.todo { border:3px dashed var(--line); background:var(--sub); display:flex; flex-direction:column; align-items:center; justify-content:center; text-align:center; padding:32px; }
+.todo-label { font-size:26px; font-weight:800; color:var(--mute); }
+.todo-what { margin-top:14px; font-size:32px; font-weight:700; line-height:1.4; color:var(--ink2); }
+.discuss { margin-top:30px; list-style:none; border-top:2px solid var(--line); padding-top:20px; }
+.discuss li { display:flex; gap:20px; font-size:32px; line-height:1.45; margin-bottom:12px; }
+.discuss .dn { flex:none; margin-top:2px; }
+.example { margin-top:20px; font-size:32px; line-height:1.45; border-left:4px solid var(--acc); padding-left:22px; }
+.cover { margin:auto 0; }
+.sec-wrap { margin:auto 0; }
+.sec { display:grid; gap:24px; }
+.sec-item { border-top:2px solid var(--line); padding:28px 16px 0; text-align:center; color:var(--mute); }
+.sec-num { display:inline-block; font-size:24px; font-weight:800; }
+.sec-name { display:block; margin-top:16px; font-size:32px; font-weight:700; line-height:1.3; }
+.sec-item.on { border-top:6px solid var(--acc); padding-top:24px; color:var(--ink); }
+.sec-item.on .sec-num { color:var(--acc); }
+.sec-lead { margin-top:40px; text-align:center; font-size:36px; line-height:1.45; color:var(--ink2); }
+.stats { flex:1; display:grid; gap:28px; margin-top:28px; margin-bottom:28px; }
+.stat { border-top:2px solid var(--ink); padding:36px 32px; display:flex; flex-direction:column; justify-content:center; text-align:center; }
+.stat-value { font-size:96px; font-weight:800; line-height:1.1; letter-spacing:-0.02em; color:var(--acc); }
+.stat-unit { font-size:40px; font-weight:700; margin-left:8px; letter-spacing:0; }
+.stat-label { margin-top:16px; font-size:30px; line-height:1.4; color:var(--ink2); }
+.ct { flex:1; display:flex; justify-content:center; align-items:center; gap:48px; margin-top:28px; margin-bottom:28px; }
+.ct-side { width:560px; display:flex; flex-direction:column; align-items:center; }
+.ct-circle { border-radius:50%; display:flex; align-items:center; justify-content:center; text-align:center; padding:0 14%; font-size:40px; font-weight:800; line-height:1.3; border:3px solid var(--line); color:var(--ink); }
+.ct-side.b .ct-circle { border-color:var(--acc); color:var(--acc); }
+.ct-mid { display:flex; align-items:center; align-self:flex-start; }
+.ct-rel { font-size:64px; font-weight:800; color:var(--acc); }
+.ct-desc { margin-top:20px; font-size:28px; line-height:1.45; text-align:center; color:var(--ink2); }
+.stmt { margin:auto; max-width:1500px; text-align:center; }
+.stmt-text { font-size:60px; font-weight:800; line-height:1.35; letter-spacing:-0.02em; }
+.brk { margin:auto; text-align:center; }
+.brk-label { font-size:40px; font-weight:700; color:var(--ink2); }
+.brk-min { font-size:140px; font-weight:800; line-height:1.1; color:var(--acc); letter-spacing:-0.03em; margin-top:12px; }
+.brk-next { margin-top:40px; font-size:34px; line-height:1.45; max-width:1400px; }
+.brk-next b { color:var(--acc); margin-right:12px; }
+.stmt-sub { margin-top:28px; font-size:34px; line-height:1.45; color:var(--ink2); }
+.fig-wide { margin-top:24px; }
+.fig-wide .fig { width:auto !important; }
+.legend-wide { display:grid; grid-template-columns:1fr 1fr; gap:0 48px; margin-top:24px; }
+.cover .kicker { font-size:30px; font-weight:700; color:var(--acc); }
+h1 { font-size:80px; font-weight:800; line-height:1.15; letter-spacing:-0.03em; margin-top:16px; }
+.sub { font-size:38px; color:var(--ink2); margin-top:20px; }
+.goals { margin-top:56px; border-top:2px solid var(--ink); padding-top:22px; }
+.label { font-size:26px; font-weight:800; color:var(--acc); margin-bottom:12px; }
+.goals ol { padding-left:44px; }
+.goals li { font-size:34px; line-height:1.5; }
+.qbox { margin:auto 0; border-top:4px solid var(--acc); padding-top:36px; }
+.qtext { font-size:48px; font-weight:800; line-height:1.35; }
+.choices { margin-top:30px; padding-left:56px; }
+.choices li { font-size:36px; line-height:1.5; margin-bottom:14px; }
+.abox { margin:auto 0; }
+.qsmall { font-size:30px; color:var(--mute); margin-bottom:20px; }
+.atext { font-size:44px; font-weight:800; line-height:1.4; color:var(--acc); }
+.reasons { margin-top:30px; list-style:none; border-top:2px solid var(--ink); padding-top:20px; }
+.reasons li { position:relative; padding-left:34px; font-size:34px; line-height:1.45; margin-bottom:14px; }
+.reasons li::before { content:''; position:absolute; left:4px; top:21px; width:12px; height:12px; background:var(--acc); }
+.points { margin-top:28px; padding-left:52px; }
+.points li { font-size:34px; line-height:1.45; margin-bottom:16px; font-weight:600; }
+.check { margin-top:auto; border-top:2px solid var(--ink); padding-top:18px; }
+.check ul { list-style:none; }
+.check li { font-size:30px; line-height:1.45; margin-bottom:8px; padding-left:44px; position:relative; }
+.check li::before { content:''; position:absolute; left:4px; top:9px; width:26px; height:26px; border:2px solid var(--ink2); }
+.wrong { margin-top:26px; }
+.wrong ul { list-style:none; }
+.wrong li { font-size:30px; line-height:1.45; margin-bottom:10px; color:var(--ink2); padding-left:34px; position:relative; }
+.wrong li::before { content:''; position:absolute; left:4px; top:20px; width:14px; height:2px; background:var(--ink2); }
+.next { margin-top:16px; font-size:28px; color:var(--mute); }
+strong { color:var(--acc); }
+html.deck-js, html.deck-js body { width:100%; height:100%; overflow:hidden; background:#0E1014; }
+html.deck-js .viewport { width:100vw; height:100vh; display:flex; align-items:center; justify-content:center; }
+html.deck-js .slide { display:none; margin:0; flex:none; }
+html.deck-js .slide.is-current { display:block; }
+@media print { @page { size:1920px 1080px; margin:0; } html.deck-js .slide, .slide { display:block !important; transform:none !important; margin:0; break-after:page; } }
+</style>
+</head>
+<body>
+<div class="viewport">
+<section class="slide k-cover" data-title="근육주사: 부위 찾기에서 마무리까지" style="width:1920px;height:1080px"><div class="top"><span><b>기본간호학 실습</b></span><span>9주차 · 근육주사</span></div><div class="body"><div class="cover"><div class="kicker">기본간호학 실습 · 9주차</div><h1>근육주사: 부위 찾기에서 마무리까지</h1><p class="sub">모형 팔·엉덩이로 짝 실습</p><div class="goals"><div class="label">이번 시간 목표</div><ol><li>삼각근·둔부 복면·외측광근을 뼈 표지로 찾을 수 있다</li><li>90° 삽입과 주입 속도를 지켜 모형에 주사할 수 있다</li><li>짝의 술기를 점검표로 평가할 수 있다</li></ol></div></div></div><div class="foot"><span>기본간호학 교재 근육주사 단원</span><span>01 / 10</span></div><aside class="slide-notes">0–3분 · 지난주 피하주사와 무엇이 다른지 한 사람에게 묻고 시작한다. 실습 순서: 시범 15분, 짝 실습 25분, 점검 10분.</aside></section>
+<section class="slide k-stat" data-title="성인 근육주사의 기준 값" style="width:1920px;height:1080px"><div class="top"><span><b>기본간호학 실습</b></span><span>9주차 · 근육주사</span></div><div class="body"><div class="head"><div class="kicker">01 · 먼저 외울 숫자</div><h2>성인 근육주사의 기준 값</h2></div><p class="lead">근육은 피하보다 혈관이 많아 흡수가 빠르지만, 한 번에 넣을 수 있는 양은 부위마다 정해져 있어요.</p><div class="stats" style="grid-template-columns:repeat(4,1fr)"><div class="stat"><div class="stat-value">90<span class="stat-unit">°</span></div><div class="stat-label">피부에 대한 바늘 각도</div></div><div class="stat"><div class="stat-value">1<span class="stat-unit">mL</span></div><div class="stat-label">삼각근에 한 번에 넣는 양(이하)</div></div><div class="stat"><div class="stat-value">3<span class="stat-unit">mL</span></div><div class="stat-label">둔부 복면에 한 번에 넣는 양(이하)</div></div><div class="stat"><div class="stat-value">2.5<span class="stat-unit">cm</span></div><div class="stat-label">성인 삼각근 바늘 길이(23–25G)</div></div></div><ul class="notes"><li>마른 사람은 근육층이 얕으므로 바늘 길이를 줄여요.</li></ul></div><div class="foot"><span>기본간호학 교재 근육주사 단원</span><span>02 / 10</span></div><aside class="slide-notes">3–7분 · 교재 표 · 학교 실습 지침의 값이 다르면 그 값으로 바꿔 말한다(예: 삼각근 2 mL 까지 두는 지침). 숫자를 먼저 외우게 하고 실습 중에 다시 묻는다.
+원고: 근육주사는 피하주사보다 깊이, 근육층까지 바늘을 넣어요. 근육은 혈관이 많아 약이 빨리 흡수되므로 백신·항생제처럼 빨리 퍼져야 하는 약에 써요. 대신 근육이 작은 삼각근은 한 번에 1 mL 이하, 큰 둔부 복면은 3 mL 이하로 양이 정해져 있어요. 바늘은 피부에 90° 로, 성인 삼각근이면 23–25G 2.5 cm 를 써요. 마른 사람은 바늘 길이를 줄이는데, 이건 다음 장 부위 찾기와 함께 볼게요.</aside></section>
+<section class="slide k-table" data-title="부위마다 찾는 뼈 표지가 달라요" style="width:1920px;height:1080px"><div class="top"><span><b>기본간호학 실습</b></span><span>9주차 · 근육주사</span></div><div class="body"><div class="head"><div class="kicker">02 · 세 부위</div><h2>부위마다 찾는 뼈 표지가 달라요</h2></div><p class="lead">주사 자리는 눈대중이 아니라 뼈 표지에서 손가락으로 재서 찾아요.</p><div class="main" style="zoom:1.1;width:1615px"><table class="table"><colgroup><col style="width:18.0%"><col style="width:52.0%"><col style="width:30.0%"></colgroup><tr><th>부위</th><th>찾는 표지</th><th>주로 쓰는 경우</th></tr><tr><td>삼각근</td><td>견봉 아래 손가락 2~3개 폭, 겨드랑이 선보다 위</td><td>백신 등 1 mL 이하</td></tr><tr><td>둔부 복면</td><td>대전자에 손바닥, 검지는 전상장골극, 중지는 장골능 쪽으로 벌린 V 안</td><td>성인 많은 양, 자극성 약</td></tr><tr><td>외측광근</td><td>대전자와 무릎 사이를 셋으로 나눈 가운데, 허벅지 바깥 앞쪽</td><td>영아, 스스로 놓는 주사</td></tr></table></div><ul class="notes"><li>삼각근 자리가 겨드랑이 선보다 내려가면 요골신경이 지나는 곳이라 다칠 수 있어요.</li><li>둔부 복면은 큰 신경·혈관이 없어 많은 양을, 외측광근은 근육이 발달한 영아에게 먼저 써요.</li></ul></div><div class="foot"><span>기본간호학 교재 근육주사 단원</span><span>03 / 10</span></div><aside class="slide-notes">7–12분 · 교재 부위 그림 · 모형 팔에서 견봉을 직접 만지게 하고 손가락을 대 보게 한다. 「겨드랑이 선 아래로 내려가면?」 → 요골신경.
+원고: 세 부위는 모두 뼈 표지에서 손가락으로 재서 찾아요. 삼각근은 어깨 끝 견봉에서 손가락 2~3개 폭 아래, 겨드랑이 선보다 위쪽이에요. 너무 내려가면 요골신경이 지나가므로 이 범위를 지켜요. 둔부 복면은 큰 신경과 혈관이 없어 성인에게 많은 양을 넣을 때 써요. 외측광근은 허벅지 바깥 가운데 1/3 로, 근육이 잘 발달한 영아에게 먼저 쓰는 자리예요.</aside></section>
+<section class="slide k-explain" data-title="손바닥과 두 손가락으로 V 를 만들어요" style="width:1920px;height:1080px"><div class="top"><span><b>기본간호학 실습</b></span><span>9주차 · 근육주사</span></div><div class="body"><div class="head"><div class="kicker">03 · 둔부 복면 찾기</div><h2>손바닥과 두 손가락으로 V 를 만들어요</h2></div><p class="lead">대전자·전상장골극·장골능 세 표지 사이의 V 안쪽은 큰 신경과 혈관이 없어 안전해요.</p><div class="split" style="top:209px"><figure class="fig" style="width:1060px"><div style="width:898px;height:593px"><svg width="898" height="593" viewBox="0 0 1060 700" xmlns="http://www.w3.org/2000/svg"><path d="M120 300 C 220 120, 520 80, 760 170" fill="none" stroke="#222" stroke-width="5"/><text x="330" y="105" font-size="30" fill="#222">장골능</text><circle cx="790" cy="215" r="14" fill="#B3261E"/><text x="815" y="200" font-size="30" fill="#222">전상장골극</text><circle cx="420" cy="590" r="46" fill="none" stroke="#222" stroke-width="5"/><text x="300" y="672" font-size="30" fill="#222">대전자(손바닥 자리)</text><line x1="440" y1="550" x2="780" y2="228" stroke="#B3261E" stroke-width="6"/><text x="640" y="420" font-size="30" fill="#B3261E">검지</text><line x1="410" y1="545" x2="470" y2="150" stroke="#B3261E" stroke-width="6"/><text x="350" y="330" font-size="30" fill="#B3261E">중지</text><polygon points="440,550 780,228 470,150" fill="#B3261E" fill-opacity="0.12"/><circle cx="560" cy="330" r="12" fill="#222"/><text x="585" y="320" font-size="30" fill="#222">주사 자리</text></svg></div><figcaption>둔부 복면 찾기 모식도(왼쪽 엉덩이를 옆에서 본 모습)</figcaption></figure><div class="side"><div class="paras"><p>환자 왼쪽 엉덩이면 오른손 손바닥을 대전자에 대요.</p><p>검지 끝을 전상장골극에 두고, 중지를 장골능 쪽으로 최대한 벌려요.</p><p>두 손가락 사이 V 의 가운데가 주사 자리예요.</p></div></div></div></div><div class="foot"><span>기본간호학 교재 근육주사 단원</span><span>04 / 10</span></div><aside class="slide-notes">12–17분 · 시범: 모형 엉덩이에 손을 대고 학생 둘이 와서 표지를 짚게 한다. 손을 바꿨을 때 V 가 어디로 가는지 보여 준다.
+원고: 둔부 복면은 손 하나로 찾아요. 환자의 왼쪽 엉덩이라면 오른손 손바닥을 대전자에 대고, 검지 끝을 앞쪽 뼈 돌기인 전상장골극에 둬요. 그리고 중지를 장골능 쪽으로 벌리면 두 손가락 사이에 V 가 생기는데, 그 가운데가 주사 자리예요. 이 자리는 좌골신경과 큰 혈관에서 멀기 때문에 많은 양을 넣어도 안전해요. 손을 반대로 쓰면 V 가 뒤쪽으로 가니 환자 쪽과 손을 꼭 맞춰요.</aside></section>
+<section class="slide k-process" data-title="삽입에서 마무리까지 다섯 단계" style="width:1920px;height:1080px"><div class="top"><span><b>기본간호학 실습</b></span><span>9주차 · 근육주사</span></div><div class="body"><div class="head"><div class="kicker">04 · 순서</div><h2>삽입에서 마무리까지 다섯 단계</h2></div><p class="lead">빠르게 찌르고 천천히 넣는 것이 통증을 줄이는 핵심이에요.</p><div class="main" style="zoom:1.15;width:1544px"><div class="steps" style="grid-template-columns:repeat(5,1fr)"><div class="step"><div class="num">1</div><div class="name">소독</div><div class="desc">알코올 솜으로 안에서 바깥으로 원을 그리고, 다 마를 때까지 기다림</div></div><div class="step"><div class="num">2</div><div class="name">삽입</div><div class="desc">피부를 펴고 다트 쥐듯 잡아 90° 로 한 번에 빠르게</div></div><div class="step"><div class="num">3</div><div class="name">주입</div><div class="desc">1 mL 에 10초 안팎으로 천천히</div></div><div class="step"><div class="num">4</div><div class="name">빼기</div><div class="desc">넣은 각도 그대로 빼고 마른 솜으로 누름, 문지르지 않음</div></div><div class="step"><div class="num">5</div><div class="name">폐기</div><div class="desc">뚜껑을 다시 씌우지 않고 바로 손상성 폐기물 통에</div></div></div></div><ul class="notes"><li>알코올이 마르기 전에 찌르면 따갑고, 약을 빨리 넣으면 근육이 늘어나며 아파요.</li><li>쓴 바늘에 뚜껑을 다시 씌우다 찔리는 사고가 가장 많아 바로 폐기 통에 넣어요.</li></ul></div><div class="foot"><span>기본간호학 교재 근육주사 단원</span><span>05 / 10</span></div><aside class="slide-notes">17–22분 · 시범을 단계마다 멈추며 학생이 다음 단계를 말하게 한다. 흡인은 백신 근육주사에서 하지 않는 것이 현재 권고(교재·지침 확인).
+원고: 소독 솜은 안쪽에서 바깥으로 원을 그리고, 알코올이 다 마른 뒤에 찔러요. 젖은 채 찌르면 따갑기 때문이에요. 바늘은 다트를 쥐듯 잡고 90° 로 한 번에 빠르게 넣어요. 약은 1 mL 에 10초 안팎으로 천천히 넣어야 근육이 늘어나는 통증이 줄어요. 뺄 때는 넣은 각도 그대로 빼고 누르기만 해요. 쓴 바늘은 뚜껑을 다시 씌우다 찔리는 사고가 가장 많으므로 바로 폐기 통에 넣어요.</aside></section>
+<section class="slide k-compare" data-title="자극성 약은 Z 자 기법으로 넣어요" style="width:1920px;height:1080px"><div class="top"><span><b>기본간호학 실습</b></span><span>9주차 · 근육주사</span></div><div class="body"><div class="head"><div class="kicker">05 · Z 자 기법</div><h2>자극성 약은 Z 자 기법으로 넣어요</h2></div><p class="lead">피부를 옆으로 당긴 채 넣고 빼면 바늘 길이 어긋나 약이 피하로 새지 않아요.</p><div class="main" style="zoom:1.2;width:1480px"><table class="compare"><colgroup><col style="width:24.0%"><col style="width:38.0%"><col style="width:38.0%"></colgroup><tr><th></th><th>보통 방법</th><th>Z 자 기법</th></tr><tr><td>피부</td><td>편 채로 둠</td><td>옆으로 2.5~3.5 cm 당긴 채 유지</td></tr><tr><td>주입 뒤</td><td>바로 뺌</td><td>10초 기다린 뒤 빼고 피부를 놓음</td></tr><tr><td>쓰는 약</td><td>대부분</td><td>철분 주사처럼 피부를 물들이거나 자극하는 약</td></tr></table></div><ul class="notes"><li>피부를 물들이거나 자극하는 약(철분 주사 등)에 써요.</li><li>넣은 뒤 10초 기다렸다가 바늘을 빼면서 피부를 놓아요.</li></ul></div><div class="foot"><span>기본간호학 교재 근육주사 단원</span><span>06 / 10</span></div><aside class="slide-notes">22–26분 · 모형에 마커로 점을 찍고 당겼다 놓아 길이 어긋나는 것을 눈으로 보여 준다.
+원고: Z 자 기법은 주사 전에 피부를 옆으로 2.5~3.5 cm 당겨 두고, 그 상태로 찌르고 넣은 다음 10초 기다렸다 바늘을 빼면서 피부를 놓는 방법이에요. 피부가 제자리로 돌아가면 바늘이 지나간 길이 Z 자로 어긋나 약이 피하로 거슬러 올라오지 못해요. 그래서 철분 주사처럼 피부를 물들이거나 자극하는 약에 써요.</aside></section>
+<section class="slide k-question" data-title="왜 배면 둔부는 피할까요?" style="width:1920px;height:1080px"><div class="top"><span><b>기본간호학 실습</b></span><span>9주차 · 근육주사</span></div><div class="body"><div class="qbox"><div class="label">혼자 30초</div><p class="qtext">예전에 많이 쓰던 배면 둔부(엉덩이 위 바깥쪽)를 지금 피하는 가장 큰 까닭은?</p><ol class="choices" type="A"><li>근육이 얇아서</li><li>좌골신경과 큰 혈관이 가까워서</li><li>흡수가 너무 느려서</li><li>환자가 볼 수 없어서</li></ol></div></div><div class="foot"><span>기본간호학 교재 근육주사 단원</span><span>07 / 10</span></div><aside class="slide-notes">26–27분 · 손을 들어 고르게 한다.</aside></section>
+<section class="slide k-answer" data-title="배면 둔부를 피하는 까닭" style="width:1920px;height:1080px"><div class="top"><span><b>기본간호학 실습</b></span><span>9주차 · 근육주사</span></div><div class="body"><div class="abox"><p class="qsmall">배면 둔부를 피하는 까닭</p><div class="label">답</div><p class="atext">B. 좌골신경과 큰 혈관이 가까워서</p><ul class="reasons"><li>배면 둔부 아래로 좌골신경과 상둔동맥이 지나가, 자리를 조금만 잘못 잡아도 다칠 수 있어요.</li><li>둔부 복면은 같은 엉덩이 근육이지만 뼈 표지로 자리를 정확히 잡을 수 있고 큰 신경이 없어요.</li></ul><div class="wrong"><div class="label">다른 보기는</div><ul><li>A·C: 배면 둔부 근육은 두껍고 흡수도 느리지 않아요. 문제는 자리 근처의 구조예요.</li></ul></div></div></div><div class="foot"><span>기본간호학 교재 근육주사 단원</span><span>08 / 10</span></div><aside class="slide-notes">27–29분 · 3장 V 그림으로 돌아가 「그래서 V 를 쓴다」로 잇는다.</aside></section>
+<section class="slide k-table" data-title="짝 점검표" style="width:1920px;height:1080px"><div class="top"><span><b>기본간호학 실습</b></span><span>9주차 · 근육주사</span></div><div class="body"><div class="head"><div class="kicker">06 · 짝 실습</div><h2>짝 점검표</h2></div><p class="lead">한 사람이 주사하고 다른 사람이 줄마다 확인해요. 끝나면 역할을 바꿔요.</p><div class="main" style="zoom:1.3;width:1366px"><table class="table"><colgroup><col style="width:30.0%"><col style="width:70.0%"></colgroup><tr><th>확인할 것</th><th>기준</th></tr><tr><td>손 위생·약 확인</td><td>주사 전 손 위생, 약 이름·양·환자 두 가지 확인</td></tr><tr><td>부위</td><td>뼈 표지를 손가락으로 짚고 말로 설명함</td></tr><tr><td>각도·속도</td><td>90° 로 한 번에 삽입, 1 mL 에 10초 안팎</td></tr><tr><td>마무리</td><td>누르기만 함, 뚜껑 없이 바로 폐기</td></tr></table></div></div><div class="foot"><span>기본간호학 교재 근육주사 단원</span><span>09 / 10</span></div><aside class="slide-notes">29–54분 · 짝 실습 25분. 점검표를 한 장씩 나눠 주고 교수는 돌며 부위 짚기만 본다. 늘 틀리는 곳: 삼각근을 너무 낮게 잡음.</aside></section>
+<section class="slide k-summary" data-title="오늘 정리" style="width:1920px;height:1080px"><div class="top"><span><b>기본간호학 실습</b></span><span>9주차 · 근육주사</span></div><div class="body"><div class="head"><div class="kicker">정리</div><h2>오늘 정리</h2></div><ol class="points"><li>기준 값: 90°, 삼각근 1 mL·둔부 복면 3 mL 이하</li><li>부위는 뼈 표지에서 손가락으로 잰다</li><li>빠르게 찌르고 천천히 넣고, 문지르지 않는다</li></ol><div class="check"><div class="label">스스로 점검</div><ul><li>둔부 복면을 손 하나로 찾는 법을 말로 설명할 수 있나요?</li><li>Z 자 기법이 약을 새지 않게 하는 까닭을 말할 수 있나요?</li></ul></div><p class="next">다음 시간 · 정맥주사 준비와 수액 속도 계산</p></div><div class="foot"><span>기본간호학 교재 근육주사 단원</span><span>10 / 10</span></div><aside class="slide-notes">54–60분 · 점검표에서 가장 많이 빠진 줄을 함께 본다.</aside></section>
+</div>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+<script>
+(function () {
+  document.documentElement.classList.add('deck-js');
+  var slides = Array.prototype.slice.call(document.querySelectorAll('section.slide')), cur = 0;
+  function fit() { var s = Math.min(innerWidth / 1920, innerHeight / 1080); slides.forEach(function (el) { el.style.transform = 'scale(' + s + ')'; }); }
+  function show(i) { cur = Math.max(0, Math.min(slides.length - 1, i)); slides.forEach(function (el, k) { el.classList.toggle('is-current', k === cur); }); }
+  function tex() { if (!window.katex) return; document.querySelectorAll('[data-tex]').forEach(function (el) { if (!el.childNodes.length) try { katex.render(el.getAttribute('data-tex'), el, { displayMode: el.tagName === 'DIV', throwOnError: false }); } catch (e) {} }); }
+  addEventListener('keydown', function (e) { if (e.key === 'ArrowRight' || e.key === ' ') { e.preventDefault(); show(cur + 1); } if (e.key === 'ArrowLeft') show(cur - 1); });
+  addEventListener('resize', fit); addEventListener('load', tex); show(0); fit();
+})();
+</script>
+</body>
+</html>

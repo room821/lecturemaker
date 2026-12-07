@@ -1,44 +1,60 @@
-# Lecture Maker Skill (`room821/lecturemaker`)
+# lecturemaker — 교안 스킬 (lecture-deck)
 
-대학 강의 및 고등학교 수업용 **Slopless 학술 강의교안(HTML · 편집 가능한 PPTX · PDF)** 제작 AI 에이전트 스킬입니다.
+대학 수업 교안을 HTML 한 파일(장마다 1920×1080)로 만드는 스킬. 페디(phedy.ai) 반의 교안 활동에 그대로 올린다. lecture-simulator(시각 자료 스킬)와 함께 플러그인 `phedy-lecture` 하나로 묶어 배포한다.
 
-## 주요 특징
+교수용 안내(설치 3단계, 지시문 예시): `plugin/README.md` — zip 안에도 들어간다.
 
-- **Slopless 학술 디자인 계약**: AI 슬롭(손톱 콜아웃·신호등 다색 배색·둥근 카드) 금지, 95% 무채색 잉크&페이퍼 + 저채도 1 Accent, 수직 중앙 정렬
-- **실전 수업 표기 (Non-Prose First)**: 개조식 계층 불릿, 인과 화살표(`→ ↑ ↓ +/−`), 클릭 공개 빈칸(`Cloze`), KaTeX 수식, 교과서 크롭 도판(`L10`), 라이브 시뮬레이터 임베드(`L10-sim`)
-- **로고 & 마스터 앵커 고정**: 모든 슬라이드에서 로고·헤더·출처·페이지번호·Safe Content Box 좌표 절대 고정
-- **듀얼 출력**: 발표용 `slides.html` (`←/→/Space`, Cloze 토글, `@media print` PDF) + `python-pptx` 기반 **편집 가능한 네이티브 `slides.pptx`** 동시 생성
-- **기존 PPTX 스타일 추출기**: 보유 중인 `.pptx`에서 폰트·컬러·반복 로고 앵커 좌표를 추출해 교수/교사 프리셋 생성 (`scripts/extract_pptx.py`)
+## 설치
 
----
+| 쓰는 곳 | 설치 |
+|---|---|
+| Claude Code | `/plugin marketplace add room821/lecturemaker` 다음 `/plugin install lecture-deck@room821` |
+| Claude(claude.ai·데스크톱 앱) | [릴리스](https://github.com/room821/lecturemaker/releases/latest)에서 `lecture-deck.zip` 을 받아 설정 → 기능 → 스킬 올리기(「코드 실행 및 파일 만들기」를 켠 뒤) |
+| Codex | `git clone https://github.com/room821/lecturemaker ~/.agents/skills/lecture-deck` 뒤 Codex 다시 시작 |
+| Gemini CLI | `gemini skills install https://github.com/room821/lecturemaker` |
+| ChatGPT·Gemini 웹 | [릴리스](https://github.com/room821/lecturemaker/releases/latest)의 `교안-지시문.md` 와 `교안-코드.zip` 두 파일을 대화에 올리고 「n주차 교안 만들어 줘」 |
 
-## 1분 설치 (팀원 테스트용)
+만든 `slides.html` 은 페디 반 → n주차 → 교안 → 파일 올리기로 올린다.
+
+## 구조
+
+| 경로 | 내용 |
+|---|---|
+| `SKILL.md` | 스킬 본문(모델이 읽음) |
+| `reference/format.md` | 교안 형식. 페디 「형식 사양」(2026-11-30 첫 판)의 사본 |
+| `reference/craft.md` | 잘 만드는 법, 장 짜기, AI 티 기준 |
+| `examples/minimal-deck.html` | 뼈대(머리 줄·꼬리 줄·글꼴·넘기기 스크립트)와 5장 예시 |
+| `examples/glycolysis/slides.html` | 9장 예시(그림·수식·발문·시각 자료 소개 장) |
+| `examples/decks/<concept·practicum·case·proof>/` | 수업 갈래별 본보기 deck.json·sheet.jpg(개념·실습·사례·증명) |
+| `reference/deck-json.md`, `reference/script-examples.md` | 장 종류와 칸, 원고 쓰는 법 |
+| `scripts/build_deck.py` | 빌더. deck.json(장 종류+내용) → slides.html, 형식·넘침·범위 검사와 장 사진까지 |
+| `scripts/shoot_figs.py`, `scripts/style_profile.py` | 그림·원고 나란히 찍기, 본보기 교안(pptx·pdf·html)의 스타일 재기 |
+| `catalogs/color-schemes.json` | 학교 색에 가까운 강조색 고를 때 참고 |
+| `scripts/check_deck.mjs`, `check_deck.py` | 형식 검사(페디 깨짐 확인과 같은 항목). `--render` 는 playwright 가 있을 때 |
+| `scripts/extract_media.py` | 교수 PPT·PDF 의 그림을 장(쪽)마다 꺼내 WebP 로 줄임(고르지는 않음) |
+| `scripts/build_onefile.py` | ChatGPT·Gemini 용 지시문(규칙 md)과 코드 zip(교안-코드.zip) 만들기 |
+| `scripts/build_plugin.sh` | 플러그인 zip 만들기(옆에 lecture-simulator 필요) |
+| `plugin/` | 플러그인 정보(`.claude-plugin/plugin.json`)와 교수용 안내 |
+| `gallery/index.html` | 색 비교 화면(개발용, zip 에 안 들어감) |
+
+코드 실행이 되는 환경에서는 모델이 장 종류를 골라 내용만 채운 `deck.json` 을 쓰고 빌더가 `slides.html` 로 찍는다. 50분에 다 못 넣는 주제는 지우지 않고 「수업 뒤 읽기」 장(`after`)으로 남기고, 넣음·읽기·뺌을 범위 줄로 알린다. 코드 실행이 안 되면 `examples/minimal-deck.html` 뼈대로 HTML 을 직접 짠다. 편집용 PPTX 는 요청 시 모델이 python-pptx 로 만든다.
+
+## 플러그인 zip 만들기
 
 ```bash
-git clone https://github.com/room821/lecturemaker.git
-cd lecturemaker
-./install.sh
+# lecturemaker 와 lecture-simulator 를 같은 폴더에 받아 두고
+bash scripts/build_plugin.sh
+# → dist/phedy-lecture.zip (플러그인), dist/lecture-deck.zip, dist/lecture-sim.zip (스킬 하나씩)
 ```
 
-> `./install.sh`는 Claude Code (`~/.claude/skills/lecture-maker`) 및 Codex/Antigravity (`~/.agents/skills/lecture-maker`)에 스킬을 연결합니다.  
-> 요구 환경: `node` (v18+), `python3`, `python-pptx` (`pip install python-pptx`)
+## 검사
 
----
+```bash
+node scripts/check_deck.mjs examples/glycolysis/slides.html --render
+```
 
-## 먼저 열어볼 화면 (브라우저)
+## 개발자 설치(Claude Code, Codex)
 
-- **Slopless 컴포넌트 & 레이아웃 갤러리**: `gallery/index.html`
-- **생화학 9장 실전 샘플 발표 덱 (KaTeX 수식 · 교과서 도판 · 7번 슬라이드 라이브 시뮬레이터 포함)**:
-  - `outputs/prof-lee-biochem/biochem1/06-glycolysis/slides.html`
-  - `outputs/prof-lee-biochem/biochem1/06-glycolysis/slides.pptx`
-
----
-
-## 팀원 테스트 미션 (AI 채팅창에 그대로 복붙)
-
-1. **신규 강의교안 만들기**
-   > `lecture-maker 스킬 써서 대학 전공 '세포 호흡과 산화적 인산화' 50분 교안을 개조식·화살표·KaTeX 수식 중심으로 만들어줘. HTML이랑 PPTX 둘 다 뽑아줘.`
-2. **고등학교 수업 톤 & 빈칸(Cloze) 테스트**
-   > `lecture-maker의 박선생님(고교) 프리셋으로 고1 통합사회 '시장 실패와 공공재' 교안을 빈칸(Cloze)이랑 발문 포함해서 만들어줘.`
-3. **기존 PPTX에서 내 스타일 뽑기**
-   > `내 기존 강의파일.pptx에서 extract_pptx.py로 로고 앵커랑 컬러·폰트 추출해서 새 교수 프리셋으로 저장해줘.`
+```bash
+./install.sh   # ~/.claude/skills/lecture-deck, ~/.agents/skills/lecture-deck 로 연결
+```

@@ -2,7 +2,7 @@
 set -euo pipefail
 
 REPO_DIR="$(cd "$(dirname "$0")" && pwd)"
-SKILL_NAME="lecture-maker"
+SKILL_NAME="lecture-deck"
 
 install_link() {
   local target_base="$1"

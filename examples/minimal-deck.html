@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <!-- 빌더 없이 직접 쓴 교안: 까닭을 적는다(「직접: 코드 실행 안 됨」 또는 「직접: 교수 요청 — "…"」). 비우면 검사 PATH-1 이 막는다 -->
+  <meta name="deck-path" content="" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>일반화학 9주차 · 1차 반응과 반감기</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" />
+  <style>
+    :root { --ink: #111111; --ink-2: #3F3F46; --muted: #71717A; --line: #E4E4E7; --subtle: #F4F4F5; --accent: #1E3A8A; --accent-soft: #EEF2FF; }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { background: #E4E4E7; font-family: 'Pretendard Variable', 'Pretendard', sans-serif; word-break: keep-all; color: var(--ink); }
+    /* 스크립트가 없을 때: 모든 장이 위에서 아래로 */
+    .slide { display: block; position: relative; width: 1920px; height: 1080px; margin: 0 auto 40px; background: #FFFFFF; overflow: hidden; padding: 128px 72px 102px; }
+    .slide-notes { display: none; }
+    /* 머리 줄·꼬리 줄 */
+    .top { position: absolute; left: 72px; right: 72px; top: 40px; height: 60px; display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--line); font-size: 24px; color: var(--muted); }
+    .top b { color: var(--ink); font-weight: 700; }
+    .foot { position: absolute; left: 72px; right: 72px; bottom: 30px; height: 56px; display: flex; justify-content: space-between; align-items: center; border-top: 1px solid var(--line); font-size: 24px; color: var(--muted); }
+    /* 본문 칸(높이 850px) */
+    .body { height: 100%; display: flex; flex-direction: column; justify-content: safe center; gap: 36px; } /* safe: 넘쳐도 제목을 덮지 않게 */
+    .kicker { font-size: 24px; font-weight: 600; color: var(--muted); }
+    h1 { font-size: 78px; font-weight: 800; line-height: 1.15; letter-spacing: -0.03em; }
+    h2 { font-size: 60px; font-weight: 800; line-height: 1.2; letter-spacing: -0.02em; }
+    .lead { font-size: 38px; line-height: 1.5; color: var(--ink-2); }
+    .chain { display: flex; flex-wrap: wrap; align-items: center; gap: 18px; font-size: 36px; font-weight: 700; }
+    .node { border: 1px solid var(--line); background: var(--subtle); padding: 14px 24px; }
+    .node.key { border-color: var(--accent); color: var(--accent); background: var(--accent-soft); }
+    .arrow { color: var(--muted); }
+    .formula { text-align: center; padding: 40px; background: var(--subtle); border-top: 2px solid var(--ink); font-size: 60px; }
+    .fig { width: 100%; }
+    table { width: 100%; border-collapse: collapse; font-size: 32px; border-top: 2px solid var(--ink); border-bottom: 2px solid var(--ink); }
+    th, td { padding: 20px 18px; text-align: left; border-bottom: 1px solid var(--line); }
+    th { font-weight: 800; border-bottom: 1px solid var(--ink); }
+    td:first-child { font-weight: 800; }
+    .q { background: #F7F7F8; border-top: 2px solid var(--ink); padding: 36px 44px; }
+    .q-label, .a-label { font-size: 24px; font-weight: 700; color: var(--muted); margin-bottom: 10px; }
+    .q-text { font-size: 44px; font-weight: 700; line-height: 1.4; }
+    .a { border-top: 1px solid var(--ink); padding: 30px 44px; font-size: 36px; font-weight: 600; line-height: 1.5; }
+    /* 빈칸: 페디 학생 화면(스크립트 없음)에서는 답이 보이고, 파일을 따로 열어 수업할 때만 눌러서 공개 */
+    .cloze { border-bottom: 3px solid var(--accent); padding: 0 6px; font-weight: 800; color: var(--accent); }
+    html.deck-js .cloze:not(.shown) { color: transparent; background: var(--subtle); cursor: pointer; }
+    /* 따로 열었을 때(스크립트가 html 에 deck-js 를 붙임) */
+    html.deck-js, html.deck-js body { width: 100%; height: 100%; overflow: hidden; background: #0E1014; }
+    html.deck-js .viewport { width: 100vw; height: 100vh; display: flex; align-items: center; justify-content: center; }
+    html.deck-js .slide { display: none; margin: 0; flex: none; }
+    html.deck-js .slide.is-current { display: block; }
+    .nav { display: none; }
+    html.deck-js .nav { display: flex; gap: 6px; position: absolute; bottom: 10px; left: 50%; transform: translateX(-50%); opacity: 0.4; }
+    .nav button { background: #18181B; color: #F4F4F5; border: 1px solid #3F3F46; padding: 5px 10px; font-size: 13px; cursor: pointer; }
+    @media print { @page { size: 1920px 1080px; margin: 0; } html.deck-js .slide, .slide { display: block !important; transform: none !important; margin: 0; break-after: page; } .nav { display: none !important; } }
+  </style>
+</head>
+<body>
+<div class="viewport">
+
+  <section class="slide" data-title="표지" style="width:1920px;height:1080px">
+    <div class="top"><span><b>일반화학 II</b></span><span>9주차</span></div>
+    <div class="body">
+      <div class="kicker">9주차 · 화학 반응 속도론</div>
+      <h1>1차 반응과 반감기</h1>
+      <div class="lead">농도가 시간에 따라 지수적으로 줄어드는 반응 · 속도 상수 k와 반감기의 관계 · 방사성 붕괴와 약물 제거</div>
+    </div>
+    <div class="foot"><span>Atkins, Chemical Principles (7th ed.), Ch. 15</span><span>01 / 05</span></div>
+    <aside class="slide-notes">0–2분 · 오늘 목표: 1차 반응의 농도 곡선을 읽고 반감기를 구하기. 지난주 속도 법칙에서 이어진다고 짚는다.</aside>
+  </section>
+
+  <section class="slide" data-title="1차 반응의 적분 속도식" style="width:1920px;height:1080px">
+    <div class="top"><span><b>일반화학 II</b></span><span>9주차</span></div>
+    <div class="body">
+      <div><div class="kicker">01 · 적분 속도식</div><h2>속도가 농도에 비례하면 농도는 지수적으로 줄어듦</h2></div>
+      <div class="formula"><div data-tex="[A]_t = [A]_0\,e^{-kt} \qquad t_{1/2} = \frac{\ln 2}{k}"></div></div>
+      <div class="chain">
+        <span class="node">속도 <span data-tex="= k[A]"></span></span><span class="arrow">→</span>
+        <span class="node">적분</span><span class="arrow">→</span>
+        <span class="node key">반감기는 <span data-tex="[A]_0"></span>와 무관</span>
+      </div>
+    </div>
+    <div class="foot"><span>Atkins, Chemical Principles (7th ed.), Ch. 15</span><span>02 / 05</span></div>
+    <aside class="slide-notes">2–10분 · 처음 농도를 두 배로 해도 반감기가 같다는 점을 먼저 묻는다. 0차·2차 반응과의 차이는 다음 장 표로 넘긴다.</aside>
+  </section>
+
+  <!-- SVG 그림 장의 본: viewBox 를 실제 크기(1700×640)로 잡아 글자 28~30px 이 그대로 화면 크기. 곡선은 식에서 계산한 점 41개를 polyline 으로 이음. 화살촉이 필요하면 polygon -->
+  <section class="slide" data-title="농도 곡선" style="width:1920px;height:1080px">
+    <div class="top"><span><b>일반화학 II</b></span><span>9주차</span></div>
+    <div class="body">
+      <div><div class="kicker">02 · 그래프</div><h2>k 를 두 배로 하면 반감기는 절반</h2></div>
+      <div class="fig"><svg viewBox="0 0 1700 640" width="100%" height="640" role="img" aria-label="두 속도 상수의 농도 곡선"><line x1="140" y1="520" x2="1620" y2="520" stroke="#18181B" stroke-width="3"/><line x1="140" y1="520" x2="140" y2="50" stroke="#18181B" stroke-width="3"/><line x1="140" y1="520" x2="140" y2="530" stroke="#18181B" stroke-width="3"/><text x="140" y="566" font-size="28" text-anchor="middle" fill="#3F3F46">0</text><line x1="505" y1="520" x2="505" y2="530" stroke="#18181B" stroke-width="3"/><text x="505" y="566" font-size="28" text-anchor="middle" fill="#3F3F46">10</text><line x1="870" y1="520" x2="870" y2="530" stroke="#18181B" stroke-width="3"/><text x="870" y="566" font-size="28" text-anchor="middle" fill="#3F3F46">20</text><line x1="1235" y1="520" x2="1235" y2="530" stroke="#18181B" stroke-width="3"/><text x="1235" y="566" font-size="28" text-anchor="middle" fill="#3F3F46">30</text><line x1="1600" y1="520" x2="1600" y2="530" stroke="#18181B" stroke-width="3"/><text x="1600" y="566" font-size="28" text-anchor="middle" fill="#3F3F46">40</text><line x1="140" y1="300" x2="1600" y2="300" stroke="#D4D4D8" stroke-width="2" stroke-dasharray="6 8"/><text x="124" y="310" font-size="28" text-anchor="end" fill="#3F3F46">0.5</text><line x1="140" y1="80" x2="1600" y2="80" stroke="#D4D4D8" stroke-width="2" stroke-dasharray="6 8"/><text x="124" y="90" font-size="28" text-anchor="end" fill="#3F3F46">1.0</text><text x="1620" y="612" font-size="28" text-anchor="end" fill="#3F3F46">시간 t (분)</text><text x="124" y="36" font-size="28" text-anchor="start" fill="#3F3F46">[A]/[A]₀</text><polyline points="140,80 176,122 213,160 250,194 286,225 322,253 359,279 396,302 432,322 468,341 505,358 542,374 578,387 614,400 651,411 688,422 724,431 760,440 797,447 834,454 870,460 906,466 943,471 979,476 1016,480 1052,484 1089,487 1126,490 1162,493 1198,496 1235,498 1272,500 1308,502 1344,504 1381,505 1418,507 1454,508 1490,509 1527,510 1564,511 1600,512" fill="none" stroke="#18181B" stroke-width="4"/><polyline points="140,80 176,160 213,225 250,279 286,322 322,358 359,387 396,411 432,431 468,447 505,460 542,471 578,480 614,487 651,493 688,498 724,502 760,505 797,508 834,510 870,512 906,513 943,515 979,516 1016,516 1052,517 1089,518 1126,518 1162,518 1198,519 1235,519 1272,519 1308,519 1344,519 1381,520 1418,520 1454,520 1490,520 1527,520 1564,520 1600,520" fill="none" stroke="#1D4ED8" stroke-width="4"/><line x1="393" y1="300" x2="393" y2="520" stroke="#18181B" stroke-width="2" stroke-dasharray="6 6"/><circle cx="393" cy="300" r="9" fill="#18181B"/><line x1="266" y1="300" x2="266" y2="520" stroke="#1D4ED8" stroke-width="2" stroke-dasharray="6 6"/><circle cx="266" cy="300" r="9" fill="#1D4ED8"/><line x1="906" y1="124" x2="966" y2="124" stroke="#18181B" stroke-width="4"/><text x="982" y="134" font-size="30" font-weight="700" fill="#18181B">k = 0.10 분⁻¹ · 반감기 6.9분</text><line x1="906" y1="190" x2="966" y2="190" stroke="#1D4ED8" stroke-width="4"/><text x="982" y="200" font-size="30" font-weight="700" fill="#1D4ED8">k = 0.20 분⁻¹ · 반감기 3.5분</text></svg></div>
+      <div class="lead">두 곡선 모두 반감기마다 남은 양이 절반 — 처음 양과 관계없음</div>
+    </div>
+    <div class="foot"><span>Atkins, Chemical Principles (7th ed.), Ch. 15</span><span>03 / 05</span></div>
+    <aside class="slide-notes">10–18분 · 두 곡선이 0.5 선과 만나는 점을 차례로 짚는다. k 가 두 배면 반감기가 절반이라는 것을 그래프에서 먼저 읽게 한 뒤 ln 2/k 로 확인한다.</aside>
+  </section>
+
+  <section class="slide" data-title="반응 차수 비교" style="width:1920px;height:1080px">
+    <div class="top"><span><b>일반화학 II</b></span><span>9주차</span></div>
+    <div class="body">
+      <div><div class="kicker">03 · 차수 비교</div><h2>차수에 따라 반감기가 처음 농도에 달린 방식이 다름</h2></div>
+      <table>
+        <thead><tr><th>차수</th><th>속도식</th><th>직선이 되는 그래프</th><th>반감기</th></tr></thead>
+        <tbody>
+          <tr><td>0차</td><td><span data-tex="k"></span></td><td><span data-tex="[A]"></span> 대 t</td><td><span data-tex="[A]_0/2k"></span></td></tr>
+          <tr><td>1차</td><td><span data-tex="k[A]"></span></td><td><span data-tex="\ln[A]"></span> 대 t</td><td><span data-tex="\ln 2/k"></span> (일정)</td></tr>
+          <tr><td>2차</td><td><span data-tex="k[A]^2"></span></td><td><span data-tex="1/[A]"></span> 대 t</td><td><span data-tex="1/k[A]_0"></span></td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="foot"><span>Atkins, Chemical Principles (7th ed.), Ch. 15</span><span>04 / 05</span></div>
+    <aside class="slide-notes">18–24분 · 1차 줄만 먼저 보이고, 0차·2차는 「처음 농도를 바꾸면 반감기가 어떻게 되나」로 비교하게 한다.</aside>
+  </section>
+
+  <section class="slide" data-title="확인 질문" style="width:1920px;height:1080px">
+    <div class="top"><span><b>일반화학 II</b></span><span>9주차</span></div>
+    <div class="body">
+      <div class="q">
+        <div class="q-label">생각해 볼 문제</div>
+        <div class="q-text">어떤 약물의 혈중 반감기가 6시간이다. 처음 농도의 1/8 아래로 떨어지려면 몇 시간이 걸릴까?</div>
+      </div>
+      <div class="a">
+        <div class="a-label">해설</div>
+        1/8 = (1/2)³ → 반감기 3번 → 18시간. 1차 반응이므로 처음 농도와 관계없이 같다.
+      </div>
+    </div>
+    <div class="foot"><span>Atkins, Chemical Principles (7th ed.), Ch. 15</span><span>05 / 05</span></div>
+    <aside class="slide-notes">24–30분 · 혼자 1분, 짝과 2분. 해설을 보이기 전에 「반감기 몇 번?」만 먼저 묻는다.</aside>
+  </section>
+
+</div>
+<div class="nav"><button type="button" data-go="-1">이전</button><button type="button" data-go="1">다음</button></div>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+<script>
+  (function () {
+    document.documentElement.classList.add('deck-js');
+    var slides = Array.prototype.slice.call(document.querySelectorAll('section.slide'));
+    var cur = 0;
+    function fit() { var s = Math.min(innerWidth / 1920, innerHeight / 1080); slides.forEach(function (el) { el.style.transform = 'scale(' + s + ')'; }); }
+    function show(i) { cur = Math.max(0, Math.min(slides.length - 1, i)); slides.forEach(function (el, k) { el.classList.toggle('is-current', k === cur); }); }
+    function tex() {
+      if (!window.katex) return;
+      document.querySelectorAll('[data-tex]').forEach(function (el) {
+        if (!el.childNodes.length) try { katex.render(el.getAttribute('data-tex'), el, { displayMode: el.tagName === 'DIV', throwOnError: false }); } catch (e) {}
+      });
+    }
+    document.addEventListener('click', function (e) { var g = e.target.getAttribute && e.target.getAttribute('data-go'); if (g) show(cur + Number(g)); var c = e.target.closest && e.target.closest('.cloze'); if (c) c.classList.add('shown'); });
+    addEventListener('keydown', function (e) { if (e.key === 'ArrowRight' || e.key === ' ') { e.preventDefault(); show(cur + 1); } if (e.key === 'ArrowLeft') show(cur - 1); });
+    addEventListener('resize', fit);
+    addEventListener('load', tex);
+    show(0); fit();
+  })();
+</script>
+</body>
+</html>

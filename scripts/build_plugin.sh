@@ -1,0 +1,71 @@
+#!/usr/bin/env bash
+# phedy-lecture 플러그인 zip 만들기.
+# 두 저장소(lecturemaker, lecture-simulator)가 나란히 있어야 한다:
+#   <폴더>/lecturemaker        ← 이 스크립트
+#   <폴더>/lecture-simulator   (다른 곳이면 SIM_DIR=경로)
+#
+# 나오는 것(dist/):
+#   phedy-lecture.zip   플러그인 하나(.claude-plugin/plugin.json + skills/lecture-deck + skills/lecture-sim)
+#   lecture-deck.zip    스킬 하나만(스킬 올리기 화면용)
+#   lecture-sim.zip     스킬 하나만
+#   교안-지시문.md + 교안-코드.zip   ChatGPT·Gemini 용(둘 다 올림)
+#
+# Usage: bash scripts/build_plugin.sh
+set -euo pipefail
+
+DECK_DIR="$(cd "$(dirname "$0")/.." && pwd)"
+SIM_DIR="${SIM_DIR:-$DECK_DIR/../lecture-simulator}"
+SIM_DIR="$(cd "$SIM_DIR" && pwd)"
+DIST="$DECK_DIR/dist"
+STAGE="$DIST/stage"
+
+[[ -f "$SIM_DIR/SKILL.md" ]] || { echo "lecture-simulator 를 찾지 못함: $SIM_DIR (SIM_DIR=경로 로 지정)"; exit 1; }
+command -v zip >/dev/null || { echo "zip 명령이 필요함"; exit 1; }
+
+# dist/stage 만 새로 만든다(dist 밖은 건드리지 않음)
+mkdir -p "$DIST"
+if [[ -d "$STAGE" ]]; then find "$STAGE" -mindepth 1 -delete; fi
+mkdir -p "$STAGE/phedy-lecture/skills"
+
+copy_skill() { # <원본 폴더> <스킬 이름> <넣을 목록...>
+  local src="$1" name="$2"; shift 2
+  local dst="$STAGE/phedy-lecture/skills/$name"
+  mkdir -p "$dst"
+  for item in "$@"; do
+    # 앞에 ? 가 붙은 것은 없어도 됨(시각 자료 스킬은 다른 세션이 구조를 바꾸는 중이라 있는 것만 담는다)
+    if [[ "$item" == \?* ]]; then item="${item#\?}"; [[ -e "$src/$item" ]] || { echo "건너뜀(없음): $name/$item"; continue; }; fi
+    [[ -e "$src/$item" ]] || { echo "없음: $src/$item"; exit 1; }
+    mkdir -p "$dst/$(dirname "$item")"
+    cp -R "$src/$item" "$dst/$item"
+  done
+}
+
+# 교안: 개발용 갤러리·설치 스크립트·dist 는 넣지 않는다
+copy_skill "$DECK_DIR" lecture-deck \
+  SKILL.md reference catalogs examples \
+  scripts/build_deck.py scripts/check_deck.mjs scripts/check_deck.py scripts/shoot_figs.py scripts/extract_media.py scripts/style_profile.py
+
+# 시각 자료: 개발용 갤러리(index.html)는 넣지 않는다
+copy_skill "$SIM_DIR" lecture-sim \
+  SKILL.md reference '?catalogs' '?schemas' '?labs' examples '?tools' \
+  '?scripts/build_sim.mjs' scripts/check_sim.mjs
+
+cp -R "$DECK_DIR/plugin/.claude-plugin" "$STAGE/phedy-lecture/"
+cp "$DECK_DIR/plugin/README.md" "$STAGE/phedy-lecture/README.md"
+# 스킬 기능이 없는 AI(ChatGPT·Gemini)용: 규칙 md + 코드 zip 두 파일(스킬의 SKILL.md + scripts 처럼). zip 안과 dist 에 따로
+python3 "$DECK_DIR/scripts/build_onefile.py" --out "$STAGE/phedy-lecture/교안-지시문.md"
+cp "$STAGE/phedy-lecture/교안-지시문.md" "$DIST/교안-지시문.md"
+cp "$STAGE/phedy-lecture/교안-코드.zip" "$DIST/교안-코드.zip"
+
+# 개인 경로·비밀값이 섞이지 않았는지 마지막 확인
+if grep -rIlE "/Users/|/home/[a-z]|api[_-]?key\s*[:=]|sk-[A-Za-z0-9]{20}" "$STAGE" >/dev/null; then
+  echo "개인 경로나 비밀값처럼 보이는 것이 있음:"; grep -rInE "/Users/|/home/[a-z]|api[_-]?key\s*[:=]|sk-[A-Za-z0-9]{20}" "$STAGE" | cut -c1-160; exit 1
+fi
+find "$STAGE" -name .DS_Store -delete
+
+for f in phedy-lecture.zip lecture-deck.zip lecture-sim.zip; do [[ -f "$DIST/$f" ]] && rm "$DIST/$f"; done
+(cd "$STAGE" && zip -qr -X "$DIST/phedy-lecture.zip" phedy-lecture)
+(cd "$STAGE/phedy-lecture/skills" && zip -qr -X "$DIST/lecture-deck.zip" lecture-deck && zip -qr -X "$DIST/lecture-sim.zip" lecture-sim)
+
+ls -l "$DIST"/*.zip | awk '{print $5, $9}'
+echo "플러그인: $DIST/phedy-lecture.zip"

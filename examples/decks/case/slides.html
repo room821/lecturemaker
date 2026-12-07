@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="generator" content="phedy build_deck">
+<title>경영전략 · 10주차 · 기술 변화와 기존 기업</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+<style>
+:root { --ink:#111111; --ink2:#3F3F46; --mute:#52525B; --line:#D4D4D8; --sub:#F4F4F5; --paper:#fff; --acc:#7A4B00; --on-acc:#ffffff; --acc2:#7A4B00; --accs:color-mix(in srgb, var(--acc) 9%, white); }
+* { box-sizing:border-box; margin:0; padding:0; }
+body { background:#E4E4E7; font-family:'Pretendard Variable','Pretendard',sans-serif; word-break:keep-all; color:var(--ink); }
+.slide { display:block; position:relative; width:1920px; height:1080px; margin:0 auto 40px; background:var(--paper); overflow:hidden; }
+.slide-notes { display:none; }
+.top { position:absolute; left:72px; right:72px; top:40px; height:60px; display:flex; justify-content:space-between; align-items:center; border-bottom:1px solid var(--line); font-size:24px; color:var(--mute); }
+.top b { color:var(--ink); }
+.foot { position:absolute; left:72px; right:72px; bottom:30px; height:56px; display:flex; justify-content:space-between; align-items:center; border-top:1px solid var(--line); font-size:24px; color:var(--mute); }
+.body { position:absolute; left:72px; right:72px; top:128px; bottom:110px; display:flex; flex-direction:column; }
+.head .kicker { font-size:26px; font-weight:700; color:var(--acc); margin-bottom:8px; }
+h2 { font-size:54px; font-weight:800; line-height:1.2; letter-spacing:-0.02em; }
+.lead { margin-top:22px; font-size:36px; font-weight:700; line-height:1.45; color:var(--ink2); }
+.main { margin:auto 0; flex:none; }
+.notes { margin-top:auto; list-style:none; border-top:2px solid var(--ink); padding-top:18px; }
+.notes li { position:relative; padding-left:34px; font-size:30px; line-height:1.45; margin-bottom:8px; color:var(--ink2); }
+.notes li::before { content:''; position:absolute; left:4px; top:19px; width:12px; height:12px; background:var(--acc); }
+.why { margin-top:20px; display:flex; gap:28px; align-items:flex-start; border-top:1px solid var(--line); border-bottom:1px solid var(--line); padding:12px 0; }
+.why > b { flex:none; width:56px; font-size:30px; font-weight:800; color:var(--acc); line-height:1.45; }
+.why .wq { font-size:30px; font-weight:700; line-height:1.45; }
+.why .wa { font-size:30px; line-height:1.45; color:var(--ink2); margin-top:6px; }
+.hook { margin-top:20px; display:flex; gap:22px; align-items:baseline; background:var(--accs); border-left:6px solid var(--acc); padding:12px 22px; font-size:30px; line-height:1.45; }
+.hook b { flex:none; color:var(--acc); font-weight:800; }
+.hook .lim { color:var(--mute); margin-left:12px; }
+em.hi { font-style:normal; font-weight:700; color:var(--acc2); }
+.pair { display:flex; gap:60px; margin-top:28px; }
+.pair .pane { flex:1; display:flex; flex-direction:column; }
+.pair .pane .tag { font-size:24px; font-weight:800; color:var(--mute); margin-bottom:10px; }
+.pair svg { display:block; }
+.paras { margin-top:28px; }
+.paras p { font-size:36px; line-height:1.45; margin-bottom:18px; }
+.split { position:absolute; left:0; right:0; bottom:0; display:flex; gap:120px; }
+.split .side { width:668px; display:flex; flex-direction:column; }
+.split .side .paras { margin-top:0; }
+.split .side .paras p { font-size:32px; margin-bottom:16px; }
+.split .side .notes li { font-size:28px; }
+.fig { flex:none; }
+.imgwrap { position:relative; }
+.imgwrap img { display:block; }
+.imgwrap.mat { box-sizing:border-box; padding:20px; background:#fff; border-radius:16px; }
+.pin { position:absolute; width:56px; height:56px; border-radius:50%; background:var(--acc); color:var(--on-acc); font-size:30px; font-weight:800; display:flex; align-items:center; justify-content:center; border:3px solid #fff; }
+figcaption { font-size:24px; color:var(--mute); margin-top:12px; }
+.legend { list-style:none; }
+.legend li { display:flex; gap:16px; font-size:30px; line-height:1.45; margin-bottom:14px; }
+.mk { flex:none; width:48px; height:48px; border-radius:50%; background:var(--acc); color:var(--on-acc); font-size:26px; font-weight:800; display:flex; align-items:center; justify-content:center; }
+table { margin-top:28px; width:100%; border-collapse:collapse; table-layout:fixed; font-size:32px; line-height:1.35; border-top:2px solid var(--ink); border-bottom:2px solid var(--ink); }
+th, td { padding:17px 18px; text-align:left; vertical-align:top; border-bottom:1px solid var(--line); }
+th { font-weight:800; border-bottom:1px solid var(--ink); }
+td:first-child { font-weight:700; }
+table.compare { border-collapse:separate; border-spacing:16px 0; width:calc(100% + 32px); margin-left:-16px; margin-right:-16px; border:0; }
+table.compare th:nth-child(2), table.compare th:nth-child(3) { color:var(--acc); background:var(--accs); border-bottom:3px solid var(--acc); }
+table.compare td:nth-child(2), table.compare td:nth-child(3) { background:var(--sub); }
+table.compare th:first-child { border-bottom:0; }
+table.dense { font-size:28px; line-height:1.3; }
+td.num, th.num { text-align:right; font-variant-numeric:tabular-nums; }
+table.dense th, table.dense td { padding:10px 18px; }
+.map { margin-top:28px; }
+.root { width:420px; margin:0 auto 24px; background:var(--ink); color:var(--paper); font-size:34px; font-weight:800; text-align:center; padding:14px; }
+.cols { display:grid; gap:32px; }
+.col .q { border-top:4px solid var(--acc); background:var(--accs); font-size:32px; font-weight:800; line-height:1.3; padding:14px 20px 18px; color:var(--acc); }
+.col .item { margin-top:16px; border:1px solid var(--line); padding:14px 20px; }
+.col .name { font-size:32px; font-weight:800; line-height:1.3; }
+.col .ex { font-size:26px; color:var(--mute); line-height:1.35; margin-top:4px; }
+.steps { margin-top:28px; display:grid; gap:56px; }
+.step { position:relative; border:2px solid var(--line); border-top:4px solid var(--acc); padding:16px 22px 18px; }
+.step + .step::before { content:''; position:absolute; left:-44px; top:50%; margin-top:-16px; border-style:solid; border-width:16px 0 16px 22px; border-color:transparent transparent transparent var(--acc); }
+.step .num { width:64px; height:64px; border-radius:50%; background:var(--acc); color:var(--on-acc); font-size:32px; font-weight:800; display:flex; align-items:center; justify-content:center; margin-bottom:16px; }
+.step .name { font-size:32px; font-weight:800; line-height:1.3; margin-bottom:10px; }
+.step .desc { font-size:28px; line-height:1.4; color:var(--ink2); }
+.formula { margin-top:28px; background:var(--sub); border-top:2px solid var(--ink); padding:30px; text-align:center; font-size:60px; }
+.code { margin-top:28px; background:var(--sub); border-top:2px solid var(--ink); padding:28px 28px; font-family:'D2Coding','JetBrains Mono',ui-monospace,Menlo,Consolas,monospace; font-size:28px; line-height:1.5; white-space:pre; color:var(--ink); }
+.code .cl { position:relative; }
+.code .cl.on { background:var(--accs); margin:0 -28px; padding:0 28px; }
+.code .cl.on::before { content:''; position:absolute; left:0; top:0; bottom:0; width:6px; background:var(--acc); }
+.code .ln { display:inline-block; min-width:2ch; margin-right:30px; text-align:right; color:var(--mute); user-select:none; }
+.code .cm { color:var(--mute); }
+.code-split { display:flex; gap:48px; align-items:flex-start; }
+.code-split .code { flex:none; }
+.code-side { flex:1; margin-top:28px; }
+table.trace { margin-top:0; font-size:28px; line-height:1.3; }
+table.trace th, table.trace td { padding:12px 12px; }
+.out { margin-top:24px; border:2px solid var(--line); }
+.out:first-child { margin-top:0; }
+.out-label { font-size:24px; font-weight:800; color:var(--mute); padding:8px 20px 0; }
+.out pre { font-family:'D2Coding','JetBrains Mono',ui-monospace,Menlo,Consolas,monospace; font-size:28px; line-height:1.5; padding:0 20px 20px; white-space:pre; }
+.syms { display:grid; grid-template-columns:1fr 1fr; gap:12px 48px; margin-top:24px; }
+.sym { display:flex; gap:24px; align-items:baseline; font-size:32px; }
+.sym [data-tex] { min-width:90px; font-size:38px; }
+.derive { margin-top:28px; border-top:2px solid var(--ink); }
+.dl { display:grid; grid-template-columns:56px 1.25fr 1fr; gap:32px; align-items:center; padding:14px 0; border-bottom:1px solid var(--line); }
+.dn { width:44px; height:44px; border-radius:50%; background:var(--accs); color:var(--acc); font-size:24px; font-weight:800; display:flex; align-items:center; justify-content:center; }
+.dt { font-size:40px; overflow:hidden; }
+.dt .katex-display { margin:0; text-align:left; }
+.dt .katex-display > .katex { text-align:left; }
+.dw { font-size:28px; line-height:1.4; color:var(--ink2); }
+.todo { border:3px dashed var(--line); background:var(--sub); display:flex; flex-direction:column; align-items:center; justify-content:center; text-align:center; padding:32px; }
+.todo-label { font-size:26px; font-weight:800; color:var(--mute); }
+.todo-what { margin-top:14px; font-size:32px; font-weight:700; line-height:1.4; color:var(--ink2); }
+.discuss { margin-top:30px; list-style:none; border-top:2px solid var(--line); padding-top:20px; }
+.discuss li { display:flex; gap:20px; font-size:32px; line-height:1.45; margin-bottom:12px; }
+.discuss .dn { flex:none; margin-top:2px; }
+.example { margin-top:20px; font-size:32px; line-height:1.45; border-left:4px solid var(--acc); padding-left:22px; }
+.cover { margin:auto 0; }
+.sec-wrap { margin:auto 0; }
+.sec { display:grid; gap:24px; }
+.sec-item { border-top:2px solid var(--line); padding:28px 16px 0; text-align:center; color:var(--mute); }
+.sec-num { display:inline-block; font-size:24px; font-weight:800; }
+.sec-name { display:block; margin-top:16px; font-size:32px; font-weight:700; line-height:1.3; }
+.sec-item.on { border-top:6px solid var(--acc); padding-top:24px; color:var(--ink); }
+.sec-item.on .sec-num { color:var(--acc); }
+.sec-lead { margin-top:40px; text-align:center; font-size:36px; line-height:1.45; color:var(--ink2); }
+.stats { flex:1; display:grid; gap:28px; margin-top:28px; margin-bottom:28px; }
+.stat { border-top:2px solid var(--ink); padding:36px 32px; display:flex; flex-direction:column; justify-content:center; text-align:center; }
+.stat-value { font-size:96px; font-weight:800; line-height:1.1; letter-spacing:-0.02em; color:var(--acc); }
+.stat-unit { font-size:40px; font-weight:700; margin-left:8px; letter-spacing:0; }
+.stat-label { margin-top:16px; font-size:30px; line-height:1.4; color:var(--ink2); }
+.ct { flex:1; display:flex; justify-content:center; align-items:center; gap:48px; margin-top:28px; margin-bottom:28px; }
+.ct-side { width:560px; display:flex; flex-direction:column; align-items:center; }
+.ct-circle { border-radius:50%; display:flex; align-items:center; justify-content:center; text-align:center; padding:0 14%; font-size:40px; font-weight:800; line-height:1.3; border:3px solid var(--line); color:var(--ink); }
+.ct-side.b .ct-circle { border-color:var(--acc); color:var(--acc); }
+.ct-mid { display:flex; align-items:center; align-self:flex-start; }
+.ct-rel { font-size:64px; font-weight:800; color:var(--acc); }
+.ct-desc { margin-top:20px; font-size:28px; line-height:1.45; text-align:center; color:var(--ink2); }
+.tl { position:relative; margin-top:28px; display:grid; }
+.tl-line { position:absolute; top:74px; height:4px; background:var(--line); }
+.tl-ev { position:relative; padding:0 16px; text-align:center; }
+.tl-when { height:48px; font-size:34px; font-weight:800; color:var(--acc); line-height:48px; white-space:nowrap; }
+.tl-dot { width:28px; height:28px; margin:12px auto 24px; border-radius:50%; background:var(--paper); border:5px solid var(--acc); position:relative; }
+.tl-ev.on .tl-dot { background:var(--acc); box-shadow:none; transform:scale(1.25); }
+.tl-title { font-size:32px; font-weight:800; line-height:1.3; }
+.tl-ev.on .tl-title { color:var(--acc); }
+.tl-desc { margin-top:8px; font-size:26px; line-height:1.4; color:var(--ink2); }
+.cs { margin-top:28px; display:flex; align-items:center; justify-content:space-between; }
+.cs-col { display:flex; flex-direction:column; gap:20px; }
+.cs-box { border:2px solid var(--line); border-left:6px solid var(--acc); padding:20px 24px 22px; }
+.cs-t { font-size:30px; font-weight:800; line-height:1.3; }
+.cs-d { margin-top:8px; font-size:26px; line-height:1.4; color:var(--ink2); }
+.cs-arrow { flex:1; text-align:center; font-size:64px; font-weight:800; color:var(--acc); }
+.cs-result { background:var(--acc); color:var(--on-acc); padding:40px 32px; text-align:center; }
+.cs-rt { font-size:40px; font-weight:800; line-height:1.25; }
+.cs-rd { margin-top:12px; font-size:28px; line-height:1.4; }
+.stmt { margin:auto; max-width:1500px; text-align:center; }
+.stmt-text { font-size:60px; font-weight:800; line-height:1.35; letter-spacing:-0.02em; }
+.brk { margin:auto; text-align:center; }
+.brk-label { font-size:40px; font-weight:700; color:var(--ink2); }
+.brk-min { font-size:140px; font-weight:800; line-height:1.1; color:var(--acc); letter-spacing:-0.03em; margin-top:12px; }
+.brk-next { margin-top:40px; font-size:34px; line-height:1.45; max-width:1400px; }
+.brk-next b { color:var(--acc); margin-right:12px; }
+.stmt-sub { margin-top:28px; font-size:34px; line-height:1.45; color:var(--ink2); }
+.fig-wide { margin-top:24px; }
+.fig-wide .fig { width:auto !important; }
+.legend-wide { display:grid; grid-template-columns:1fr 1fr; gap:0 48px; margin-top:24px; }
+.cover .kicker { font-size:30px; font-weight:700; color:var(--acc); }
+h1 { font-size:80px; font-weight:800; line-height:1.15; letter-spacing:-0.03em; margin-top:16px; }
+.sub { font-size:38px; color:var(--ink2); margin-top:20px; }
+.goals { margin-top:56px; border-top:2px solid var(--ink); padding-top:22px; }
+.label { font-size:26px; font-weight:800; color:var(--acc); margin-bottom:12px; }
+.goals ol { padding-left:44px; }
+.goals li { font-size:34px; line-height:1.5; }
+.qbox { margin:auto 0; border-top:4px solid var(--acc); padding-top:36px; }
+.qtext { font-size:48px; font-weight:800; line-height:1.35; }
+.choices { margin-top:30px; padding-left:56px; }
+.choices li { font-size:36px; line-height:1.5; margin-bottom:14px; }
+.abox { margin:auto 0; }
+.qsmall { font-size:30px; color:var(--mute); margin-bottom:20px; }
+.atext { font-size:44px; font-weight:800; line-height:1.4; color:var(--acc); }
+.reasons { margin-top:30px; list-style:none; border-top:2px solid var(--ink); padding-top:20px; }
+.reasons li { position:relative; padding-left:34px; font-size:34px; line-height:1.45; margin-bottom:14px; }
+.reasons li::before { content:''; position:absolute; left:4px; top:21px; width:12px; height:12px; background:var(--acc); }
+.points { margin-top:28px; padding-left:52px; }
+.points li { font-size:34px; line-height:1.45; margin-bottom:16px; font-weight:600; }
+.check { margin-top:auto; border-top:2px solid var(--ink); padding-top:18px; }
+.check ul { list-style:none; }
+.check li { font-size:30px; line-height:1.45; margin-bottom:8px; padding-left:44px; position:relative; }
+.check li::before { content:''; position:absolute; left:4px; top:9px; width:26px; height:26px; border:2px solid var(--ink2); }
+.wrong { margin-top:26px; }
+.wrong ul { list-style:none; }
+.wrong li { font-size:30px; line-height:1.45; margin-bottom:10px; color:var(--ink2); padding-left:34px; position:relative; }
+.wrong li::before { content:''; position:absolute; left:4px; top:20px; width:14px; height:2px; background:var(--ink2); }
+.next { margin-top:16px; font-size:28px; color:var(--mute); }
+strong { color:var(--acc); }
+html.deck-js, html.deck-js body { width:100%; height:100%; overflow:hidden; background:#0E1014; }
+html.deck-js .viewport { width:100vw; height:100vh; display:flex; align-items:center; justify-content:center; }
+html.deck-js .slide { display:none; margin:0; flex:none; }
+html.deck-js .slide.is-current { display:block; }
+@media print { @page { size:1920px 1080px; margin:0; } html.deck-js .slide, .slide { display:block !important; transform:none !important; margin:0; break-after:page; } }
+</style>
+</head>
+<body>
+<div class="viewport">
+<section class="slide k-cover" data-title="디지털카메라를 먼저 만든 코닥은 왜 밀려났나" style="width:1920px;height:1080px"><div class="top"><span><b>경영전략</b></span><span>10주차 · 기술 변화와 기존 기업</span></div><div class="body"><div class="cover"><div class="kicker">경영전략 · 10주차 사례 토론</div><h1>디지털카메라를 먼저 만든 코닥은 왜 밀려났나</h1><p class="sub">75분 · 조별 토론 두 번</p><div class="goals"><div class="label">이번 시간 목표</div><ol><li>사례의 사실과 해석을 나눠 말할 수 있다</li><li>기존 기업이 새 기술을 미루는 까닭을 이익 구조로 설명할 수 있다</li><li>우리 산업에서 같은 구조를 찾아 근거로 주장할 수 있다</li></ol></div></div></div><div class="foot"><span></span><span>01 / 09</span></div><aside class="slide-notes">0–3분 · 오늘은 정답이 없는 토론이다. 사실과 해석을 나눠 말하는 것만 평가한다고 먼저 알린다.</aside></section>
+<section class="slide k-statement" data-title="기술을 ==먼저 가진== 회사가 왜 그 기술에 졌을까?" style="width:1920px;height:1080px"><div class="top"><span><b>경영전략</b></span><span>10주차 · 기술 변화와 기존 기업</span></div><div class="body"><div class="stmt"><p class="stmt-text">기술을 <em class="hi">먼저 가진</em> 회사가 왜 그 기술에 졌을까?</p><p class="stmt-sub">오늘 끝날 때 각 조의 답을 한 문장으로 받아요</p></div></div><div class="foot"><span></span><span>02 / 09</span></div><aside class="slide-notes">3–6분 · 첫 반응만 세 사람에게 듣고 판서해 둔다. 끝에 다시 견준다.</aside></section>
+<section class="slide k-timeline" data-title="사례의 세 장면" style="width:1920px;height:1080px"><div class="top"><span><b>경영전략</b></span><span>10주차 · 기술 변화와 기존 기업</span></div><div class="body"><div class="head"><div class="kicker">01 · 사실</div><h2>사례의 세 장면</h2></div><p class="lead">코닥은 기술이 없어서가 아니라, 기술을 가진 채로 필름 사업의 시간표를 따랐어요.</p><div class="main" style="zoom:1.3;width:1366px"><div class="tl" style="grid-template-columns:repeat(3,1fr)"><div class="tl-line" style="left:296px;right:296px"></div><div class="tl-ev on"><div class="tl-when">1975</div><div class="tl-dot"></div><div class="tl-title">첫 디지털카메라</div><div class="tl-desc">코닥 연구원 스티븐 새슨이 시제품을 만듦</div></div><div class="tl-ev"><div class="tl-when">1990년대</div><div class="tl-dot"></div><div class="tl-title">필름이 이익의 중심</div><div class="tl-desc">디지털카메라도 팔았지만 필름을 대신하지 않게 다룸</div></div><div class="tl-ev"><div class="tl-when">2012</div><div class="tl-dot"></div><div class="tl-title">회생 절차 신청</div><div class="tl-desc">미국 파산법 11장</div></div></div></div><ul class="notes"><li>기술은 코닥 안에 먼저 있었지만, 1990년대까지 이익의 중심은 필름과 인화였어요.</li></ul></div><div class="foot"><span></span><span>03 / 09</span></div><aside class="slide-notes">6–12분 · 자료 밖: 연도는 널리 알려진 사실만 넣음, 수업 전 교수 확인. 학생에게 이 표에서 「사실」과 「누군가의 해석」을 가려 보게 한다.
+원고: 1975년 코닥 연구소에서 스티븐 새슨이 첫 디지털카메라 시제품을 만들었어요. 기술은 코닥 안에 먼저 있었던 거예요. 그런데 1990년대까지 코닥 이익의 중심은 필름과 인화였고, 디지털카메라는 팔되 필름을 대신하지 않는 쪽으로 다뤘어요. 그리고 2012년 코닥은 회생 절차를 신청했어요. 오늘 우리는 이 사이에서 무슨 판단이 있었는지를 봐요.</aside></section>
+<section class="slide k-cause" data-title="필름은 한 번 팔고 끝나지 않는 사업이었어요" style="width:1920px;height:1080px"><div class="top"><span><b>경영전략</b></span><span>10주차 · 기술 변화와 기존 기업</span></div><div class="body"><div class="head"><div class="kicker">02 · 이익 구조</div><h2>필름은 한 번 팔고 끝나지 않는 사업이었어요</h2></div><p class="lead">카메라를 팔면 필름과 인화가 계속 팔렸으므로, 필름이 없는 디지털은 그 반복 매출을 스스로 끊는 일이었어요.</p><div class="main" style="zoom:1.25;width:1421px"><div class="cs"><div class="cs-col" style="width:500px"><div class="cs-box"><div class="cs-t">카메라 뒤에 따라오는 매출</div><div class="cs-d">카메라 한 대가 필름 수십 통과 인화를 부름</div></div><div class="cs-box"><div class="cs-t">찍을 때 드는 돈이 없는 디지털</div><div class="cs-d">필름도 인화도 필요 없음</div></div></div><div class="cs-arrow">→</div><div class="cs-result" style="width:520px"><div class="cs-rt">디지털을 밀수록 가장 남는 사업이 줄어듦</div></div><div class="cs-arrow">→</div><div class="cs-col" style="width:500px"><div class="cs-box"><div class="cs-t">서두를 까닭보다 미룰 까닭이 숫자로 보임</div></div></div></div></div><ul class="notes"><li>남이 옮기면 필름 매출은 어차피 줄어들므로, 미룬 만큼 손해를 늦게 알 뿐이었어요.</li></ul></div><div class="foot"><span></span><span>04 / 09</span></div><aside class="slide-notes">12–18분 · 「여러분이 재무 담당이라면 어떤 숫자를 들고 회의에 들어갈까?」를 묻는다.
+원고: 필름 사업은 카메라 한 대를 판 뒤에도 필름과 인화가 계속 팔리는 구조였어요. 면도기를 싸게 팔고 면도날로 버는 것과 같아요. 디지털카메라는 찍을 때마다 드는 돈이 없으므로, 코닥이 디지털을 밀수록 가장 남는 사업을 스스로 줄이는 셈이었어요. 그래서 경영진에게는 디지털을 서두를 까닭보다 미룰 까닭이 숫자로 더 잘 보였어요.</aside></section>
+<section class="slide k-compare" data-title="후지필름은 필름 기술을 다른 데 썼어요" style="width:1920px;height:1080px"><div class="top"><span><b>경영전략</b></span><span>10주차 · 기술 변화와 기존 기업</span></div><div class="body"><div class="head"><div class="kicker">03 · 같은 시장, 다른 대응</div><h2>후지필름은 필름 기술을 다른 데 썼어요</h2></div><p class="lead">두 회사 모두 필름 수요가 줄었지만, 후지필름은 제품이 아니라 기술을 기준으로 새 사업을 찾았어요.</p><div class="main" style="zoom:1.25;width:1421px"><table class="compare"><colgroup><col style="width:24.0%"><col style="width:38.0%"><col style="width:38.0%"></colgroup><tr><th></th><th>코닥</th><th>후지필름</th></tr><tr><td>물은 것</td><td>필름 매출을 어떻게 지킬까</td><td>필름을 만들던 기술을 어디에 쓸까</td></tr><tr><td>한 일</td><td>디지털카메라·인화 사업</td><td>필름의 콜라겐·화학 기술로 화장품·의료 장비</td></tr><tr><td>결과</td><td>2012년 회생 절차</td><td>필름 밖 사업이 중심이 됨</td></tr></table></div><ul class="notes"><li>코닥은 「필름 매출을 어떻게 지킬까」를, 후지필름은 「필름 기술을 어디에 쓸까」를 물었어요.</li></ul></div><div class="foot"><span></span><span>05 / 09</span></div><aside class="slide-notes">18–24분 · 자료 밖: 후지필름 사업 전환은 개요만, 숫자는 넣지 않음. 「제품 기준 vs 기술 기준」 두 말을 판서한다.
+원고: 같은 필름 회사인 후지필름도 필름 수요가 줄어드는 것을 겪었어요. 차이는 무엇을 기준으로 다음 사업을 찾았느냐예요. 코닥은 필름 매출을 어떻게 지킬지를 물었고, 후지필름은 필름을 만들던 기술을 어디에 쓸 수 있을지를 물었어요. 그래서 후지필름은 필름에 쓰던 콜라겐과 화학 기술로 화장품과 의료 장비에 들어갔어요.</aside></section>
+<section class="slide k-question" data-title="1990년 코닥 경영진이라면" style="width:1920px;height:1080px"><div class="top"><span><b>경영전략</b></span><span>10주차 · 기술 변화와 기존 기업</span></div><div class="body"><div class="qbox"><div class="label">조별 토론</div><p class="qtext">1990년 코닥 경영진이라면 디지털에 무엇을 얼마나 걸었을까요? 필름 이익을 지키는 쪽의 근거도 하나 이상 대요.</p><ol class="discuss"><li><span class="dn">1</span><span>개인 3분: 걸 것 하나와 그 근거 두 개 적기</span></li><li><span class="dn">2</span><span>조별 12분: 조의 결정 하나와 반대 근거에 대한 답</span></li><li><span class="dn">3</span><span>발표 조당 2분: 결정 · 가장 센 반대 근거 · 그에 대한 답</span></li></ol></div></div><div class="foot"><span></span><span>06 / 09</span></div><aside class="slide-notes">24–44분 · 조 편성은 앞 시간 그대로. 판서 두 칸(건다/미룬다). 사실과 해석이 섞이면 「그건 표 몇 줄의 사실이죠?」로 되묻는다.</aside></section>
+<section class="slide k-contrast" data-title="혁신가의 딜레마" style="width:1920px;height:1080px"><div class="top"><span><b>경영전략</b></span><span>10주차 · 기술 변화와 기존 기업</span></div><div class="body"><div class="head"><div class="kicker">04 · 이론 하나</div><h2>혁신가의 딜레마</h2></div><p class="lead">지금 고객과 이익률에 맞춰 잘 판단할수록, 처음엔 성능이 낮은 새 기술을 미루게 돼요.</p><div class="ct"><div class="ct-side a"><div class="ct-circle" style="width:360px;height:360px">지금 고객</div><div class="ct-desc">더 좋은 필름을 원함</div></div><div class="ct-mid" style="height:360px"><span class="ct-rel">≠</span></div><div class="ct-side b"><div class="ct-circle" style="width:360px;height:360px">새 고객</div><div class="ct-desc">싸고 편한 것을 원함</div></div></div><ul class="notes"><li>클레이턴 크리스텐슨이 1997년 책에서 붙인 이름이에요.</li><li>토론 1에서 「미룬다」 쪽 근거가 대부분 이 구조에서 나왔는지 견줘 봐요.</li></ul></div><div class="foot"><span></span><span>07 / 09</span></div><aside class="slide-notes">44–52분 · 토론 1 판서의 「미룬다」 근거를 하나씩 이 그림에 붙여 본다.
+원고: 크리스텐슨은 1997년 책에서 이것을 혁신가의 딜레마라고 불렀어요. 기존 기업은 지금 고객이 원하는 것, 지금 이익률이 높은 것에 맞춰 판단하는데, 처음 나온 새 기술은 성능이 낮고 이익도 적어서 그 기준으로는 늘 뒤로 밀려요. 그 사이 새 기술은 다른 고객을 만나 빠르게 좋아지고, 기존 고객까지 데려가요. 코닥의 판단이 어리석었다기보다 그 기준에서는 합리적이었다는 점이 핵심이에요.</aside></section>
+<section class="slide k-question" data-title="우리 산업의 코닥" style="width:1920px;height:1080px"><div class="top"><span><b>경영전략</b></span><span>10주차 · 기술 변화와 기존 기업</span></div><div class="body"><div class="qbox"><div class="label">조별 토론</div><p class="qtext">여러분이 아는 산업에서 지금 코닥과 같은 자리에 있는 회사를 하나 골라, 무엇을 걸어야 하는지 주장해 봐요.</p><ol class="discuss"><li><span class="dn">1</span><span>조별 10분: 회사 하나 · 그 회사의 「필름」(가장 남는 사업) · 「디지털」(미루는 기술)</span></li><li><span class="dn">2</span><span>발표 조당 2분: 무엇을 걸지와 그 근거</span></li><li><span class="dn">3</span><span>다른 조 질문 1개씩</span></li></ol></div></div><div class="foot"><span></span><span>08 / 09</span></div><aside class="slide-notes">52–70분 · 회사 이름이 겹치면 다른 회사로. 근거 없는 예측(「망할 것이다」)은 받지 않는다.</aside></section>
+<section class="slide k-summary" data-title="오늘 정리" style="width:1920px;height:1080px"><div class="top"><span><b>경영전략</b></span><span>10주차 · 기술 변화와 기존 기업</span></div><div class="body"><div class="head"><div class="kicker">정리</div><h2>오늘 정리</h2></div><ol class="points"><li>기술을 먼저 가져도 이익 구조가 그 기술을 미루게 할 수 있다</li><li>제품이 아니라 기술을 기준으로 물으면 다른 길이 보인다</li><li>그 판단은 당시 기준에서는 합리적이었다 — 그래서 어렵다</li></ol><div class="check"><div class="label">스스로 점검</div><ul><li>코닥 사례에서 사실과 해석을 하나씩 나눠 말할 수 있나요?</li><li>혁신가의 딜레마를 다른 산업 예로 설명할 수 있나요?</li></ul></div><p class="next">다음 시간 · 플랫폼 전략 — 생태계를 가진 회사는 어떻게 다른가</p></div><div class="foot"><span></span><span>09 / 09</span></div><aside class="slide-notes">70–75분 · 첫 장의 물음으로 돌아가 각 조의 한 문장을 받는다.</aside></section>
+</div>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+<script>
+(function () {
+  document.documentElement.classList.add('deck-js');
+  var slides = Array.prototype.slice.call(document.querySelectorAll('section.slide')), cur = 0;
+  function fit() { var s = Math.min(innerWidth / 1920, innerHeight / 1080); slides.forEach(function (el) { el.style.transform = 'scale(' + s + ')'; }); }
+  function show(i) { cur = Math.max(0, Math.min(slides.length - 1, i)); slides.forEach(function (el, k) { el.classList.toggle('is-current', k === cur); }); }
+  function tex() { if (!window.katex) return; document.querySelectorAll('[data-tex]').forEach(function (el) { if (!el.childNodes.length) try { katex.render(el.getAttribute('data-tex'), el, { displayMode: el.tagName === 'DIV', throwOnError: false }); } catch (e) {} }); }
+  addEventListener('keydown', function (e) { if (e.key === 'ArrowRight' || e.key === ' ') { e.preventDefault(); show(cur + 1); } if (e.key === 'ArrowLeft') show(cur - 1); });
+  addEventListener('resize', fit); addEventListener('load', tex); show(0); fit();
+})();
+</script>
+</body>
+</html>

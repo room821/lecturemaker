@@ -1,0 +1,16 @@
+{
+  "name": "room821",
+  "owner": {
+    "name": "room821"
+  },
+  "metadata": {
+    "description": "room821 교수용 스킬"
+  },
+  "plugins": [
+    {
+      "name": "lecture-deck",
+      "source": "./",
+      "description": "대학 수업 교안(슬라이드)을 페디(phedy.ai) 반에 그대로 올릴 수 있는 HTML 한 파일로 만든다."
+    }
+  ]
+}
