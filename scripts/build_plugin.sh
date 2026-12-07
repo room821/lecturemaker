@@ -42,16 +42,17 @@ copy_skill() { # <원본 폴더> <스킬 이름> <넣을 목록...>
 
 # 교안: 개발용 갤러리·설치 스크립트·dist 는 넣지 않는다
 copy_skill "$DECK_DIR" lecture-deck \
-  SKILL.md reference catalogs examples \
+  SKILL.md LICENSE reference catalogs examples \
   scripts/build_deck.py scripts/check_deck.mjs scripts/check_deck.py scripts/shoot_figs.py scripts/extract_media.py scripts/style_profile.py
 
 # 시각 자료: 개발용 갤러리(index.html)는 넣지 않는다
 copy_skill "$SIM_DIR" lecture-sim \
-  SKILL.md reference '?catalogs' '?schemas' '?labs' examples '?tools' \
+  SKILL.md LICENSE reference '?catalogs' '?schemas' '?labs' examples '?tools' \
   '?scripts/build_sim.mjs' scripts/check_sim.mjs
 
 cp -R "$DECK_DIR/plugin/.claude-plugin" "$STAGE/phedy-lecture/"
 cp "$DECK_DIR/plugin/README.md" "$STAGE/phedy-lecture/README.md"
+cp "$DECK_DIR/LICENSE" "$STAGE/phedy-lecture/LICENSE"
 # 스킬 기능이 없는 AI(ChatGPT·Gemini)용: 규칙 md + 코드 zip 두 파일(스킬의 SKILL.md + scripts 처럼). zip 안과 dist 에 따로
 python3 "$DECK_DIR/scripts/build_onefile.py" --out "$STAGE/phedy-lecture/교안-지시문.md"
 cp "$STAGE/phedy-lecture/교안-지시문.md" "$DIST/교안-지시문.md"

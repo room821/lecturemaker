@@ -105,6 +105,13 @@ bash scripts/build_plugin.sh
 ./install.sh   # ~/.claude/skills/lecture-deck, ~/.agents/skills/lecture-deck 로 연결
 ```
 
+## 라이선스
+
+- 코드·문서·예시 교안: [MIT](LICENSE). 수업, 연구, 학교·회사 업무 어디에나 자유롭게 쓰고 고쳐서 다시 내도 돼요. 저작권 표시와 라이선스 문구만 남겨 주세요.
+- 예시 교안의 그림은 직접 그린 것이라 위와 같아요.
+- 교안이 불러 쓰는 글꼴(Pretendard, OFL 1.1)과 수식 표시(KaTeX, MIT)는 저장소에 넣지 않고 주소로 불러와요. 각자의 라이선스를 따라요.
+- 스킬로 만든 교안은 만든 사람의 것이에요.
+
 ## 만든 곳
 
 [room821](https://phedy.ai) · 문의는 [페디](https://phedy.ai) 사이트의 문의하기로 보내 주세요.

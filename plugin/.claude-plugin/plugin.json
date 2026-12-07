@@ -2,7 +2,17 @@
   "name": "phedy-lecture",
   "version": "0.1.0",
   "description": "대학 수업 교안(슬라이드)과 시각 자료(해부도·도식·그래프·시뮬레이션 등)를 페디(phedy.ai) 반에 그대로 올릴 수 있는 HTML 로 만든다.",
-  "author": { "name": "room821" },
+  "author": {
+    "name": "room821"
+  },
   "homepage": "https://phedy.ai",
-  "keywords": ["교안", "슬라이드", "시각 자료", "해부도", "시뮬레이션", "대학 수업"]
+  "keywords": [
+    "교안",
+    "슬라이드",
+    "시각 자료",
+    "해부도",
+    "시뮬레이션",
+    "대학 수업"
+  ],
+  "license": "MIT"
 }
