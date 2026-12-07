@@ -25,18 +25,18 @@ AI에게 「n주차 교안 만들어 줘」라고 하면 대학 수업용 교안
 | 쓰는 곳 | 설치 |
 |---|---|
 | Claude(claude.ai·데스크톱 앱) | [릴리스](https://github.com/room821/lecturemaker/releases/latest)에서 `phedy-lecture.zip`을 받아 사용자 지정(Customize) → 플러그인 → 추가 → 플러그인 올리기. 두 스킬과 페디 연결이 한 번에 들어가요. 설정 → 기능에서 「코드 실행 및 파일 만들기」를 켜 두세요. 스킬만 따로 올리려면 `lecture-deck.zip`을 사용자 지정 → 스킬 → 올리기로 |
-| Gemini(웹·Mac 앱) | [릴리스](https://github.com/room821/lecturemaker/releases/latest)의 `lecture-deck.zip`을 Gemini 스킬 화면에서 올리기(폰 앱에서는 아직 못 올려요) |
-| ChatGPT Business·Enterprise·Edu | [릴리스](https://github.com/room821/lecturemaker/releases/latest)의 `lecture-deck.zip`을 스킬 → 추가 → 컴퓨터에서 올리기(관리자가 스킬을 켜 둬야 해요) |
-| ChatGPT 무료·Plus·Pro | 스킬을 올릴 수 없어서 [릴리스](https://github.com/room821/lecturemaker/releases/latest)의 `lecture-deck-chat.md`(지시문)와 `lecture-deck-chat-code.zip`(코드)을 프로젝트에 함께 올려 써요 |
+| Gemini(웹·Mac 앱) | [릴리스](https://github.com/room821/lecturemaker/releases/latest)의 **`lecture-deck-gemini.zip`**(Gemini용으로 줄인 판)을 맞춤설정 → 스킬 → 만들기 → 업로드. 쓸 때는 입력창에 `@lecture-deck`을 붙여 요청해요. 그냥 물으면 스킬을 안 쓸 때가 있어요(폰 앱에서는 아직 못 올려요) |
+| ChatGPT(스킬 메뉴가 있는 계정) | [릴리스](https://github.com/room821/lecturemaker/releases/latest)의 `lecture-deck.zip`을 스킬 → 추가 → 컴퓨터에서 업로드. 쓸 때는 위쪽을 **Work**로 바꾸고 입력창 `+`에서 lecture deck을 골라 요청해요. Chat에서는 스킬이 불리지 않아요 |
+| ChatGPT(스킬 메뉴가 없는 계정) | 스킬을 올릴 수 없어서 [릴리스](https://github.com/room821/lecturemaker/releases/latest)의 `lecture-deck-chat.md`(지시문)와 `lecture-deck-chat-code.zip`(코드)을 프로젝트에 함께 올려 써요 |
 
 ### 코딩 도구에서 쓰는 사람
 
 | 쓰는 곳 | 설치 |
 |---|---|
 | Claude Code | `/plugin marketplace add room821/lecturemaker` 다음 `/plugin install lecture-deck@room821`, 시각 자료는 `/plugin install lecture-sim@room821` |
-| Codex | `git clone https://github.com/room821/lecturemaker ~/.agents/skills/lecture-deck` 뒤 Codex를 다시 시작해요 |
+| Codex | `codex plugin marketplace add room821/lecturemaker` 다음 `codex plugin add lecture-deck@room821`, 시각 자료는 `codex plugin add lecture-sim@room821` |
 | Gemini CLI | `gemini skills install https://github.com/room821/lecturemaker` |
-| Cursor·Copilot 등 그 밖의 도구 | 여러 도구에 한 번에 까는 설치 도구 `npx skills add room821/lecturemaker`(Vercel) 또는 `gh skill install room821/lecturemaker`(GitHub CLI 2.90 이상) |
+| Cursor 등 그 밖의 도구 | `npx skills add room821/lecturemaker -g` — 설치된 AI 도구(Cursor, Codex, Claude Code 등)를 찾아 한 번에 깔아 줘요(Node 필요) |
 
 ## 쓰는 법
 
@@ -91,6 +91,7 @@ AI에게 「n주차 교안 만들어 줘」라고 하면 대학 수업용 교안
 | `scripts/extract_media.py` | 교수 PPT·PDF의 그림을 쪽마다 꺼내 WebP로 줄임 |
 | `scripts/shoot_figs.py`, `scripts/style_profile.py` | 그림·원고 나란히 찍기, 본보기 교안의 스타일 재기 |
 | `scripts/build_onefile.py` | ChatGPT·Gemini 웹용 지시문 md와 코드 zip 만들기 |
+| `scripts/build_gemini.py` | Gemini 스킬 올리기용 zip 만들기(받는 형식으로 바꾸고 큰 예시·스크립트는 뺌) |
 | `scripts/build_plugin.sh` | 릴리스 zip 만들기(옆에 lecture-simulator 필요) |
 | `catalogs/color-schemes.json` | 학교 색에 가까운 강조색 고를 때 참고 |
 | `.claude-plugin/` | Claude Code 플러그인·마켓 정보 |
@@ -108,7 +109,7 @@ node scripts/check_deck.mjs examples/glycolysis/slides.html --render
 ```bash
 # lecturemaker와 lecture-simulator를 같은 폴더에 받아 두고
 bash scripts/build_plugin.sh
-# → dist/phedy-lecture.zip(두 스킬 묶음), dist/lecture-deck.zip, dist/lecture-sim.zip, ChatGPT·Gemini 웹용 지시문과 코드 zip
+# → dist/phedy-lecture.zip(두 스킬 묶음), dist/lecture-deck.zip, dist/lecture-sim.zip, Gemini용 *-gemini.zip, ChatGPT용 지시문과 코드 zip
 ```
 
 ### 로컬에서 고치며 쓰기

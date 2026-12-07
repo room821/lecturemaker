@@ -65,9 +65,12 @@ if grep -rIlE "/Users/|/home/[a-z]|api[_-]?key\s*[:=]|sk-[A-Za-z0-9]{20}" "$STAG
 fi
 find "$STAGE" -name .DS_Store -delete
 
-for f in phedy-lecture.zip lecture-deck.zip lecture-sim.zip; do [[ -f "$DIST/$f" ]] && rm "$DIST/$f"; done
+for f in phedy-lecture.zip lecture-deck.zip lecture-sim.zip lecture-deck-gemini.zip lecture-sim-gemini.zip; do [[ -f "$DIST/$f" ]] && rm "$DIST/$f"; done
 (cd "$STAGE" && zip -qr -X "$DIST/phedy-lecture.zip" phedy-lecture)
 (cd "$STAGE/phedy-lecture/skills" && zip -qr -X "$DIST/lecture-deck.zip" lecture-deck && zip -qr -X "$DIST/lecture-sim.zip" lecture-sim)
+# Gemini 웹 스킬 올리기는 md·py·txt·csv·pdf 만 받는다 → 그 형식으로 바꾼 zip
+python3 "$DECK_DIR/scripts/build_gemini.py" "$STAGE/phedy-lecture/skills/lecture-deck" "$DIST/lecture-deck-gemini.zip"
+python3 "$DECK_DIR/scripts/build_gemini.py" "$STAGE/phedy-lecture/skills/lecture-sim" "$DIST/lecture-sim-gemini.zip"
 
 ls -l "$DIST"/*.zip | awk '{print $5, $9}'
 echo "플러그인: $DIST/phedy-lecture.zip"
