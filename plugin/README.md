@@ -7,11 +7,12 @@ Claude 에게 「교안 만들어 줘」 「시각 자료 만들어 줘」라고
 | 교안 | `slides.html` (필요하면 고칠 수 있는 `slides.pptx`) | n주차 → 교안 |
 | 시각 자료 | `이름.html` (값을 바꿔 보며 개념을 보는 화면) | n주차 → 시각 자료 |
 
-## 설치 3단계
+## 설치
 
-1. [릴리스 화면](https://github.com/room821/lecturemaker/releases/latest)에서 `phedy-lecture.zip` 을 받습니다. 압축은 풀지 않습니다.
-2. Claude(claude.ai) 설정의 기능 화면에서 「코드 실행 및 파일 만들기」를 켭니다.
-3. 사용자 지정(Customize) → 플러그인 → 추가 → 플러그인 올리기에서 받은 zip 을 고릅니다. 페디 3D 재료 연결도 함께 들어갑니다.
+1. Claude(claude.ai) 설정의 기능 화면에서 「코드 실행 및 파일 만들기」를 켭니다.
+2. 사용자 지정(Customize) → 플러그인 → 추가 → 마켓플레이스 추가에 `room821/lecturemaker` 를 넣고, lecture-deck 을 설치합니다. 시각 자료 스킬과 페디 3D 재료 연결도 함께 들어갑니다.
+
+마켓 추가가 막힌 곳에서는 [릴리스 화면](https://github.com/room821/lecturemaker/releases/latest)의 `phedy-lecture.zip` 을 받아(압축은 풀지 않음) 같은 화면의 「플러그인 올리기」로 넣습니다.
 
 새 대화에서 아래 지시문을 그대로 붙여 넣어 보면 됩니다. Claude 가 스킬을 쓰면 대화에 「lecture-deck」 또는 「lecture-sim」이 보입니다.
 

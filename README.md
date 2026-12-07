@@ -18,25 +18,31 @@ AI에게 「n주차 교안 만들어 줘」라고 하면 대학 수업용 교안
 
 ## 설치
 
-교안과 시각 자료 두 스킬을 함께 쓰는 게 좋아요. 쓰는 AI를 골라 한 줄만 따라 하면 돼요.
+**Claude Code**
 
-### 대화창에서 쓰는 사람(교수)
+```
+/plugin marketplace add room821/lecturemaker
+/plugin install lecture-deck@room821
+```
 
-| 쓰는 곳 | 설치 |
-|---|---|
-| Claude(claude.ai·데스크톱 앱) | [릴리스](https://github.com/room821/lecturemaker/releases/latest)에서 `phedy-lecture.zip`을 받아 사용자 지정(Customize) → 플러그인 → 추가 → 플러그인 올리기. 두 스킬과 페디 연결이 한 번에 들어가요. 설정 → 기능에서 「코드 실행 및 파일 만들기」를 켜 두세요. 스킬만 따로 올리려면 `lecture-deck.zip`을 사용자 지정 → 스킬 → 올리기로 |
-| Gemini(웹·Mac 앱) | [릴리스](https://github.com/room821/lecturemaker/releases/latest)의 **`lecture-deck-gemini.zip`**(Gemini용으로 줄인 판)을 맞춤설정 → 스킬 → 만들기 → 업로드. 쓸 때는 입력창에 `@lecture-deck`을 붙여 요청해요. 그냥 물으면 스킬을 안 쓸 때가 있어요(폰 앱에서는 아직 못 올려요) |
-| ChatGPT(스킬 메뉴가 있는 계정) | [릴리스](https://github.com/room821/lecturemaker/releases/latest)의 `lecture-deck.zip`을 스킬 → 추가 → 컴퓨터에서 업로드. 쓸 때는 위쪽을 **Work**로 바꾸고 입력창 `+`에서 lecture deck을 골라 요청해요. Chat에서는 스킬이 불리지 않아요 |
-| ChatGPT(스킬 메뉴가 없는 계정) | 스킬을 올릴 수 없어서 [릴리스](https://github.com/room821/lecturemaker/releases/latest)의 `lecture-deck-chat.md`(지시문)와 `lecture-deck-chat-code.zip`(코드)을 프로젝트에 함께 올려 써요 |
+교안 스킬, [시각 자료 스킬](https://github.com/room821/lecture-simulator), 페디 재료 연결(MCP)이 한 번에 들어가요.
 
-### 코딩 도구에서 쓰는 사람
+**Claude 앱(claude.ai·데스크톱)**: 사용자 지정 → 플러그인 → 추가 → 마켓플레이스 추가에 `room821/lecturemaker`를 넣고 lecture-deck을 설치해요. 설정 → 기능에서 「코드 실행 및 파일 만들기」를 켜 두세요.
 
-| 쓰는 곳 | 설치 |
-|---|---|
-| Claude Code | `/plugin marketplace add room821/lecturemaker` 다음 `/plugin install lecture-deck@room821`, 시각 자료는 `/plugin install lecture-sim@room821` |
-| Codex | `codex plugin marketplace add room821/lecturemaker` 다음 `codex plugin add lecture-deck@room821`, 시각 자료는 `codex plugin add lecture-sim@room821` |
-| Gemini CLI | `gemini skills install https://github.com/room821/lecturemaker` |
-| Cursor 등 그 밖의 도구 | `npx skills add room821/lecturemaker -g` — 설치된 AI 도구(Cursor, Codex, Claude Code 등)를 찾아 한 번에 깔아 줘요(Node 필요) |
+**Codex**
+
+```
+codex plugin marketplace add room821/lecturemaker
+codex plugin add lecture-deck@room821
+codex plugin add lecture-sim@room821
+```
+
+**그 밖의 도구(Cursor, Gemini CLI 등)**
+
+```
+npx skills add room821/lecturemaker -g
+npx skills add room821/lecture-simulator -g
+```
 
 ## 쓰는 법
 
@@ -61,6 +67,19 @@ AI에게 「n주차 교안 만들어 줘」라고 하면 대학 수업용 교안
 
 교수용 짧은 안내는 [`plugin/README.md`](plugin/README.md)에 있어요(zip 안에도 들어가요).
 
+<details>
+<summary>ChatGPT·Gemini 웹에서 쓰려면</summary>
+
+두 곳은 저장소에서 바로 설치하는 길이 없어서 [릴리스](https://github.com/room821/lecturemaker/releases/latest) 파일을 올려요.
+
+| 쓰는 곳 | 올리는 파일과 곳 | 부르는 법 |
+|---|---|---|
+| Gemini(웹·Mac 앱) | `lecture-deck-gemini.zip` → 맞춤설정 → 스킬 → 만들기 → 업로드 | 입력창에 `@lecture-deck`을 붙여 요청 |
+| ChatGPT(스킬 메뉴가 있는 계정) | `lecture-deck.zip` → 스킬 → 추가 → 컴퓨터에서 업로드 | 위쪽을 Work로 바꾸고 입력창 `+`에서 lecture deck 고르기 |
+| ChatGPT(스킬 메뉴가 없는 계정) | `lecture-deck-chat.md`와 `lecture-deck-chat-code.zip`을 프로젝트 파일로 | 그 프로젝트에서 요청 |
+
+</details>
+
 ## 필요한 것
 
 - **코드 실행이 되는 환경**(Claude Code, Codex, Gemini CLI, claude.ai·ChatGPT의 코드 실행)에서 가장 잘 돼요. Python 3이면 되고, 그림 꺼내기에는 PyMuPDF·python-pptx를 써요.
@@ -69,7 +88,7 @@ AI에게 「n주차 교안 만들어 줘」라고 하면 대학 수업용 교안
 
 ## 시각 자료 스킬과 함께
 
-교안에 넣을 그림·시뮬·3D는 [시각 자료 스킬(room821/lecture-simulator)](https://github.com/room821/lecture-simulator)이 만들어요. 두 스킬을 함께 설치하면 「n주차 교안이랑 시각 자료 같이 만들어 줘」처럼 요청할 수 있어요.
+위대로 설치하면 [시각 자료 스킬(room821/lecture-simulator)](https://github.com/room821/lecture-simulator)도 함께 들어가요. 「n주차 교안이랑 시각 자료 같이 만들어 줘」처럼 요청할 수 있어요.
 
 ---
 

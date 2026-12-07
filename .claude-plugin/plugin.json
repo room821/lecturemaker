@@ -14,5 +14,8 @@
     "slides"
   ],
   "license": "MIT",
-  "repository": "https://github.com/room821/lecturemaker"
+  "repository": "https://github.com/room821/lecturemaker",
+  "dependencies": [
+    "lecture-sim"
+  ]
 }
