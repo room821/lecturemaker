@@ -18,13 +18,25 @@ AI에게 「n주차 교안 만들어 줘」라고 하면 대학 수업용 교안
 
 ## 설치
 
+교안과 시각 자료 두 스킬을 함께 쓰는 게 좋아요. 쓰는 AI를 골라 한 줄만 따라 하면 돼요.
+
+### 대화창에서 쓰는 사람(교수)
+
 | 쓰는 곳 | 설치 |
 |---|---|
-| Claude Code | `/plugin marketplace add room821/lecturemaker` 다음 `/plugin install lecture-deck@room821` (시각 자료 스킬도 쓰려면 `/plugin install lecture-sim@room821`) |
-| Claude(claude.ai·데스크톱 앱) | [릴리스](https://github.com/room821/lecturemaker/releases/latest)에서 `lecture-deck.zip`을 받아, 설정 → 기능에서 「코드 실행 및 파일 만들기」를 켜고 스킬로 올려요. 시각 자료까지 한 번에 쓰려면 `phedy-lecture.zip`을 올려요 |
+| Claude(claude.ai·데스크톱 앱) | [릴리스](https://github.com/room821/lecturemaker/releases/latest)에서 `phedy-lecture.zip`을 받아 사용자 지정(Customize) → 플러그인 → 추가 → 플러그인 올리기. 두 스킬과 페디 연결이 한 번에 들어가요. 설정 → 기능에서 「코드 실행 및 파일 만들기」를 켜 두세요. 스킬만 따로 올리려면 `lecture-deck.zip`을 사용자 지정 → 스킬 → 올리기로 |
+| Gemini(웹·Mac 앱) | [릴리스](https://github.com/room821/lecturemaker/releases/latest)의 `lecture-deck.zip`을 Gemini 스킬 화면에서 올리기(폰 앱에서는 아직 못 올려요) |
+| ChatGPT Business·Enterprise·Edu | [릴리스](https://github.com/room821/lecturemaker/releases/latest)의 `lecture-deck.zip`을 스킬 → 추가 → 컴퓨터에서 올리기(관리자가 스킬을 켜 둬야 해요) |
+| ChatGPT 무료·Plus·Pro | 스킬을 올릴 수 없어서 [릴리스](https://github.com/room821/lecturemaker/releases/latest)의 `lecture-deck-chat.md`(지시문)와 `lecture-deck-chat-code.zip`(코드)을 프로젝트에 함께 올려 써요 |
+
+### 코딩 도구에서 쓰는 사람
+
+| 쓰는 곳 | 설치 |
+|---|---|
+| Claude Code | `/plugin marketplace add room821/lecturemaker` 다음 `/plugin install lecture-deck@room821`, 시각 자료는 `/plugin install lecture-sim@room821` |
 | Codex | `git clone https://github.com/room821/lecturemaker ~/.agents/skills/lecture-deck` 뒤 Codex를 다시 시작해요 |
 | Gemini CLI | `gemini skills install https://github.com/room821/lecturemaker` |
-| ChatGPT·Gemini 웹 | [릴리스](https://github.com/room821/lecturemaker/releases/latest)의 `lecture-deck-chat.md`(지시문)와 `lecture-deck-chat-code.zip`(코드)을 프로젝트·Gem이나 대화에 함께 올려요 |
+| Cursor·Copilot 등 그 밖의 도구 | 여러 도구에 한 번에 까는 설치 도구 `npx skills add room821/lecturemaker`(Vercel) 또는 `gh skill install room821/lecturemaker`(GitHub CLI 2.90 이상) |
 
 ## 쓰는 법
 

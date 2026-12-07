@@ -11,7 +11,7 @@ Claude 에게 「교안 만들어 줘」 「시각 자료 만들어 줘」라고
 
 1. [릴리스 화면](https://github.com/room821/lecturemaker/releases/latest)에서 `phedy-lecture.zip` 을 받습니다. 압축은 풀지 않습니다.
 2. Claude(claude.ai) 설정의 기능 화면에서 「코드 실행 및 파일 만들기」를 켭니다.
-3. 같은 화면의 스킬(또는 플러그인) 올리기에 받은 zip 을 끌어다 놓습니다.
+3. 사용자 지정(Customize) → 플러그인 → 추가 → 플러그인 올리기에서 받은 zip 을 고릅니다. 페디 3D 재료 연결도 함께 들어갑니다.
 
 새 대화에서 아래 지시문을 그대로 붙여 넣어 보면 됩니다. Claude 가 스킬을 쓰면 대화에 「lecture-deck」 또는 「lecture-sim」이 보입니다.
 
@@ -81,5 +81,5 @@ Claude 에게 「교안 만들어 줘」 「시각 자료 만들어 줘」라고
 
 - 코드 실행을 켜지 않아도 되나요? 됩니다. 이때는 Claude 가 형식에 맞춘 HTML 을 바로 씁니다. PPTX 는 코드 실행이 켜져 있을 때만 나옵니다.
 - 학교 로고나 이름은요? 지시문에 학교·학과 이름을 적으면 장마다 머리 줄에 들어갑니다. 적지 않으면 비워 둡니다.
-- 다른 AI(ChatGPT, Gemini)는요? 릴리스 화면의 지시문(`lecture-deck-chat.md`, `lecture-sim-chat.md`)과 함께 올리는 파일을 프로젝트·Gem 에 올려 쓰면 됩니다. Codex·Gemini CLI 설치는 저장소 첫 화면에 있습니다.
+- 다른 AI(ChatGPT, Gemini)는요? Gemini(웹·Mac 앱)와 ChatGPT Business·Enterprise·Edu 는 릴리스의 `lecture-deck.zip`·`lecture-sim.zip` 을 스킬로 올립니다. ChatGPT 무료·Plus·Pro 는 스킬을 올릴 수 없어 지시문(`lecture-deck-chat.md`, `lecture-sim-chat.md`)과 함께 올리는 파일을 프로젝트에 올려 씁니다. Codex·Gemini CLI 설치는 저장소 첫 화면에 있습니다.
 - 3D 해부 모형을 쓰려면요? Claude 설정 → 커넥터 → 커스텀 커넥터 추가에 `https://phedy.ai/api/mcp` 를 넣으면 시각 자료에 페디 3D 재료를 씁니다.

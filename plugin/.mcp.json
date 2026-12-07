@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "phedy": {
+      "type": "http",
+      "url": "https://phedy.ai/api/mcp"
+    }
+  }
+}

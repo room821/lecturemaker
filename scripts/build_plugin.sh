@@ -53,6 +53,7 @@ copy_skill "$SIM_DIR" lecture-sim \
 cp -R "$DECK_DIR/plugin/.claude-plugin" "$STAGE/phedy-lecture/"
 cp "$DECK_DIR/plugin/README.md" "$STAGE/phedy-lecture/README.md"
 cp "$DECK_DIR/LICENSE" "$STAGE/phedy-lecture/LICENSE"
+cp "$DECK_DIR/plugin/.mcp.json" "$STAGE/phedy-lecture/.mcp.json"   # 페디 재료 연결(원격 MCP, 로그인 없음)
 # 스킬 기능이 없는 AI(ChatGPT·Gemini)용: 규칙 md + 코드 zip 두 파일(스킬의 SKILL.md + scripts 처럼). zip 안과 dist 에 따로
 python3 "$DECK_DIR/scripts/build_onefile.py" --out "$STAGE/phedy-lecture/교안-지시문.md"
 cp "$STAGE/phedy-lecture/교안-지시문.md" "$DIST/교안-지시문.md"
