@@ -87,7 +87,17 @@ def find_browser():
         if p:
             return p
     mac = "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"
-    return mac if os.path.exists(mac) else None
+    if os.path.exists(mac):
+        return mac
+    # playwright 가 받아 둔 chromium(`npx playwright install chromium` · `python -m playwright install chromium`)
+    import glob
+    home = os.path.expanduser("~")
+    for pat in ("/.cache/ms-playwright/chromium*/chrome-linux*/chrome", "/Library/Caches/ms-playwright/chromium*/chrome-mac*/Chromium.app/Contents/MacOS/Chromium",
+                "/.cache/ms-playwright/chromium_headless_shell*/chrome-linux*/headless_shell"):
+        hits = sorted(glob.glob(home + pat))
+        if hits:
+            return hits[-1]
+    return None
 
 
 def _shoot_browser(items, png, browser):

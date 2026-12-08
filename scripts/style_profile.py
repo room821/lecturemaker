@@ -4,7 +4,9 @@
     python3 scripts/style_profile.py 본보기.pptx --out style_profile.json
 
 잰 것: 장 수, 장당 글자, 그림 장 비율, 표·질문·화살표(→) 장 비율, 색 강조 비율, 자주 쓴 색(검정·흰색·회색 빼고),
-글꼴, 제목 꼴(번호 붙임·물음표). 본보기 쪽 그림(extract_media.py --preview)과 함께 보는 사실이다 —
+글꼴, 제목 꼴(번호 붙임·물음표). PDF(또는 soffice 가 있을 때 PPTX)는 틀(frame)도 잰다: 매 장 되풀이되는
+쪽 번호·머리줄·표시 자리, 제목·본문·가장 작은 글자 크기(높이 1080 장의 px), 글 있는 장의 글자·잉크 범위,
+부품(왼쪽 띠 카드·둥근 카드·옅은 판·색 번호 목록·그림)이 있는 장 번호와 장 차례 — 직접 쓰는 HTML 이 맞출 실측값. 본보기 쪽 그림(extract_media.py --preview)과 함께 보는 사실이다 —
 모양은 모델이 쪽 그림을 보고 deck.json 의 style.css 로 옮긴다. 이 숫자로 빌더가 경고하지 않는다.
 style_profile.json 을 deck.json 옆에 두면 빌더는 우리 기본 꼴을 미는 알림(지도·비유·why_box 개수)만 끈다.
 
@@ -228,6 +230,224 @@ def pdf_slides(path):
     return out, []
 
 
+# ---------- 틀: 게이트가 대 볼 실측 ----------
+DIGITS = re.compile(r"^\d{1,3}$")
+SHARE = 0.5  # 장의 절반 넘게 같은 자리에 있으면 되풀이(머리·꼬리)
+
+
+def _hex(rgb):
+    return "#%02X%02X%02X" % tuple(int(v * 255 + 0.5) for v in rgb[:3])
+
+
+def _q(v, step=0.02):
+    return round(v / step) * step
+
+
+def _lum(h):
+    r, g, b = (int(h[i:i + 2], 16) / 255 for i in (1, 3, 5))
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b
+
+
+def _wpct(pairs, q):
+    """(값, 무게) 짝들의 무게 매긴 q 분위."""
+    pairs = sorted(pairs)
+    tot = sum(w for _, w in pairs)
+    if not tot:
+        return 0
+    acc = 0
+    for v, w in pairs:
+        acc += w
+        if acc >= q * tot:
+            return v
+    return pairs[-1][0]
+
+
+def _ink(page, bg):
+    """장을 작게 그려 바탕과 다른 점의 몫."""
+    import fitz
+    pix = page.get_pixmap(matrix=fitz.Matrix(160 / page.rect.width, 160 / page.rect.width), alpha=False)
+    s, n = pix.samples, pix.n
+    br, bgc, bb = (int(bg[i:i + 2], 16) for i in (1, 3, 5))
+    tot = ink = 0
+    for i in range(0, len(s), n * 2):
+        tot += 1
+        if abs(s[i] - br) + abs(s[i + 1] - bgc) + abs(s[i + 2] - bb) > 40:
+            ink += 1
+    return ink / max(1, tot)
+
+
+def measure_frame(pdf):
+    """본보기 PDF 를 재서 게이트가 대 볼 틀을 낸다. 위치·크기는 장 너비·높이 대비(0~1).
+
+    chrome: 장 절반 넘게 같은 자리에 있는 쪽 번호·머리줄·표시(아이콘·선·막대)
+    type: 제목·본문·가장 작은 글자(머리·꼬리 빼고, 글자 수 무게 5% 분위) 크기, px1080 은 높이 1080 장의 px
+    density: 장당 글자(머리·꼬리 빼고)·잉크 몫의 10·50·90% 분위
+    parts: 왼쪽 띠 카드·둥근 카드·판·번호 목록·그림 — 어느 장에 있나
+    sequence: 장마다 제목·부품·글자 수
+    """
+    import fitz
+    doc = fitz.open(pdf)
+    n = len(doc)
+    pages = []
+    for pg in doc:
+        W, H = pg.rect.width, pg.rect.height
+        spans = []
+        for b in pg.get_text("dict")["blocks"]:
+            for ln in b.get("lines", []):
+                for s in ln["spans"]:
+                    t = s["text"].strip()
+                    if t:
+                        x0, y0, x1, y1 = s["bbox"]
+                        spans.append({"t": t, "box": (x0 / W, y0 / H, x1 / W, y1 / H), "size": s["size"] / H,
+                                      "color": "#%06X" % s["color"], "n": len(re.sub(r"\s", "", t))})
+        draws = []
+        for d in pg.get_drawings():
+            f = d.get("fill")
+            r = d["rect"]
+            if not f or r.width * r.height >= 0.6 * W * H:
+                continue
+            ops = "".join(it[0] for it in d.get("items", []))
+            draws.append({"box": (r.x0 / W, r.y0 / H, r.x1 / W, r.y1 / H), "w": r.width / W, "h": r.height / H,
+                          "color": _hex(f), "round": "c" in ops and "l" in ops})
+        imgs = [i for i in pg.get_image_info() if (i["bbox"][2] - i["bbox"][0]) * (i["bbox"][3] - i["bbox"][1]) >= 0.05 * W * H]
+        pages.append({"spans": spans, "draws": draws, "imgs": len(imgs), "page": pg})
+
+    def recurring(keyf, items_per_page):
+        cnt, ex = Counter(), {}
+        for items in items_per_page:
+            seen = set()
+            for it in items:
+                k = keyf(it)
+                if k and k not in seen:
+                    seen.add(k)
+                    cnt[k] += 1
+                    ex.setdefault(k, []).append(it)
+        return cnt, ex
+
+    # 쪽 번호: 위·아래 가장자리의 숫자만, 자리로 묶음
+    pn_cnt, pn_ex = recurring(lambda s: (_q(s["box"][0], 0.05), _q(s["box"][1], 0.05)) if DIGITS.match(s["t"]) and (s["box"][1] > 0.85 or s["box"][3] < 0.15) else None,
+                              [p["spans"] for p in pages])
+    page_number = None
+    if pn_cnt:
+        k, c = pn_cnt.most_common(1)[0]
+        if c / n > SHARE:
+            ex = pn_ex[k]
+            page_number = {"box": [round(statistics.median(e["box"][i] for e in ex), 3) for i in range(4)],
+                           "size": round(statistics.median(e["size"] for e in ex), 4),
+                           "color": Counter(e["color"] for e in ex).most_common(1)[0][0], "share": round(c / n, 2)}
+    # 머리줄: 위 12% 의 숫자 아닌 글, 자리·크기로 묶음
+    rh_cnt, rh_ex = recurring(lambda s: (_q(s["box"][0]), _q(s["box"][1]), round(s["size"], 3)) if s["box"][3] < 0.12 and not DIGITS.match(s["t"]) else None,
+                              [p["spans"] for p in pages])
+    running_head = None
+    if rh_cnt:
+        k, c = rh_cnt.most_common(1)[0]
+        if c / n > SHARE:
+            ex = rh_ex[k]
+            running_head = {"box": [round(statistics.median(e["box"][i] for e in ex), 3) for i in range(4)],
+                            "size": round(statistics.median(e["size"] for e in ex), 4),
+                            "color": Counter(e["color"] for e in ex).most_common(1)[0][0], "share": round(c / n, 2),
+                            "texts": [t for t, _ in Counter(e["t"] for e in ex).most_common(3)]}
+    # 표시: 같은 자리·같은 색으로 되풀이되는 칠한 도형
+    mk_cnt, mk_ex = recurring(lambda d: (tuple(_q(v, 0.01) for v in d["box"]), d["color"]), [p["draws"] for p in pages])
+    marks = []
+    for k, c in mk_cnt.most_common():
+        if c / n <= SHARE or len(marks) >= 8:
+            break
+        marks.append({"box": [round(v, 3) for v in mk_ex[k][0]["box"]], "color": k[1], "share": round(c / n, 2)})
+    mark_keys = {(tuple(_q(v, 0.01) for v in m["box"]), m["color"]) for m in marks}
+
+    def is_chrome_span(s):
+        if page_number and DIGITS.match(s["t"]) and abs(s["box"][0] - page_number["box"][0]) < 0.05 and abs(s["box"][1] - page_number["box"][1]) < 0.05:
+            return True
+        if running_head and abs(s["box"][0] - running_head["box"][0]) < 0.03 and abs(s["box"][1] - running_head["box"][1]) < 0.03 \
+                and abs(s["size"] - running_head["size"]) < 0.002:
+            return True
+        return False
+
+    # 바탕(장 네 귀퉁이)과 잉크
+    bgs = Counter()
+    for p in pages:
+        pix = p["page"].get_pixmap(matrix=fitz.Matrix(0.1, 0.1), alpha=False)
+        bgs["#%02X%02X%02X" % tuple(pix.pixel(1, 1)[:3])] += 1
+    bg = bgs.most_common(1)[0][0] if bgs else "#FFFFFF"
+
+    titles, sizes, seq, chars, inks = [], [], [], [], []
+    parts = {k: [] for k in ("strip_card", "round_card", "panel", "numbered", "image")}
+    for i, p in enumerate(pages, 1):
+        body = [s for s in p["spans"] if not is_chrome_span(s)]
+        top = [s for s in body if s["box"][1] < 0.35]
+        title = ""
+        if top:
+            big = max(top, key=lambda s: s["size"])
+            titles.append(big["size"])
+            title = " ".join(s["t"] for s in top if abs(s["size"] - big["size"]) < 0.002 and abs(s["box"][1] - big["box"][1]) < big["size"])
+        sizes += [(s["size"], s["n"]) for s in body if not title or s["t"] not in title]
+        nch = sum(s["n"] for s in body)
+        chars.append(nch)
+        inks.append(_ink(p["page"], bg))
+        found = []
+        ds = [d for d in p["draws"] if (tuple(_q(v, 0.01) for v in d["box"]), d["color"]) not in mark_keys]
+        for d in ds:
+            if d["w"] >= 0.15 and d["h"] >= 0.12:
+                if any(e is not d and e["w"] <= 0.012 and abs(e["box"][0] - d["box"][0]) < 0.004 and abs(e["box"][1] - d["box"][1]) < 0.006
+                       and abs(e["h"] - d["h"]) < 0.01 and not neutral(e["color"]) for e in ds):
+                    found.append("strip_card")
+                elif d["round"]:
+                    found.append("round_card")
+                elif _lum(d["color"]) > 0.9 and d["w"] * d["h"] >= 0.15:
+                    found.append("panel")
+        nums = Counter(s["color"] for s in body if DIGITS.match(s["t"]) and not neutral(s["color"]))
+        if nums and nums.most_common(1)[0][1] >= 3:
+            found.append("numbered")
+        if p["imgs"]:
+            found.append("image")
+        found = sorted(set(found))
+        for k in found:
+            parts[k].append(i)
+        seq.append({"n": i, "title": title, "parts": found, "chars": nch, "images": p["imgs"]})
+    txt = [c for c in chars if c >= 20]
+    t_title = statistics.median(titles) if titles else 0
+    t_body = _wpct(sizes, 0.5)
+    t_min = _wpct(sizes, 0.05)
+    return {
+        "background": bg,
+        "chrome": {"page_number": page_number, "running_head": running_head, "marks": marks},
+        "type": {"title": round(t_title, 4), "body": round(t_body, 4), "min": round(t_min, 4),
+                 "px1080": {"title": round(t_title * 1080), "body": round(t_body * 1080), "min": round(t_min * 1080)}},
+        # 글자 범위는 글이 있는 장만(교재 쪽을 통째로 붙인 그림 장은 0자라 아래쪽을 끌어내림)
+        "density": {"chars": {"p10": _pct(txt, 0.1), "median": _pct(txt, 0.5), "p90": _pct(txt, 0.9), "text_slides": len(txt)},
+                    "ink": {"p10": round(_pct(inks, 0.1), 3), "median": round(_pct(inks, 0.5), 3), "p90": round(_pct(inks, 0.9), 3)}},
+        "parts": {k: {"share": round(len(v) / max(1, n), 2), "slides": v} for k, v in parts.items() if v},
+        "sequence": seq,
+    }
+
+
+PART_KO = {"strip_card": "왼쪽 띠 카드", "round_card": "둥근 카드", "panel": "옅은 판", "numbered": "색 번호 목록", "image": "그림"}
+
+
+def frame_summary(f):
+    out = []
+    c = f["chrome"]
+    bits = []
+    if c["page_number"]:
+        pn = c["page_number"]
+        side = ("오른쪽" if pn["box"][0] > 0.6 else "왼쪽" if pn["box"][0] < 0.4 else "가운데") + ("아래" if pn["box"][1] > 0.5 else "위")
+        bits.append(f"쪽 번호 {side}({pn['color']}, {round(pn['size'] * 1080)}px)")
+    if c["running_head"]:
+        bits.append(f"머리줄 「{c['running_head']['texts'][0]}」")
+    if c["marks"]:
+        bits.append(f"매 장 같은 자리 표시 {len(c['marks'])}개")
+    out.append("머리·꼬리: " + (", ".join(bits) if bits else "되풀이되는 것 없음"))
+    t = f["type"]["px1080"]
+    out.append(f"글자 크기(높이 1080 장 기준): 제목 {t['title']}px, 본문 {t['body']}px, 가장 작은 것 {t['min']}px")
+    d = f["density"]
+    out.append(f"글 있는 장 {d['chars']['text_slides']}개의 장당 글자 10~90%: {d['chars']['p10']}~{d['chars']['p90']}자, 잉크 몫 가운데값 {round(d['ink']['median'] * 100)}%")
+    if f["parts"]:
+        out.append("부품: " + ", ".join(f"{PART_KO[k]} {len(v['slides'])}장({','.join(map(str, v['slides'][:6]))})"
+                                       for k, v in sorted(f["parts"].items(), key=lambda kv: -len(kv[1]["slides"]))))
+    return out
+
+
 # ---------- 모으기 ----------
 def profile(path):
     ext = os.path.splitext(path)[1].lower()
@@ -271,8 +491,31 @@ def profile(path):
         bg = pptx_background(path)
         if bg:
             p["background"] = bg
+    try:
+        p["frame"] = measure_frame(path) if ext == ".pdf" else _pptx_frame(path)
+    except Exception as e:  # 틀을 못 재도 나머지 숫자는 쓴다
+        p["frame_error"] = str(e)
     p["summary"] = summary(p)
     return p
+
+
+def _pptx_frame(path):
+    """PPTX 는 soffice 로 PDF 를 만들 수 있을 때만 틀을 잰다(위치·크기 상속을 XML 로 다 풀지 않음)."""
+    import shutil
+    import subprocess
+    import tempfile
+    exe = shutil.which("soffice") or shutil.which("libreoffice")
+    if not exe:
+        raise RuntimeError("PPTX 틀은 soffice 가 있어야 재요 — 교수에게 PDF 로 내보낸 파일을 받아 다시 돌려요")
+    tmp = tempfile.mkdtemp()
+    try:
+        subprocess.run([exe, "--headless", "--convert-to", "pdf", "--outdir", tmp, path], capture_output=True, timeout=180)
+        pdfs = [f for f in os.listdir(tmp) if f.lower().endswith(".pdf")]
+        if not pdfs:
+            raise RuntimeError("soffice 로 PDF 를 못 만들었어요")
+        return measure_frame(os.path.join(tmp, pdfs[0]))
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
 
 
 def pptx_background(path):
@@ -332,6 +575,10 @@ def summary(p):
     if p.get("background"):
         out.append(f"바탕: {p['background']}({'어두움' if _dark(p['background']) else '밝음'})")
     out.append(f"제목: 가운데값 {p['title_chars_median']}자, 번호 붙임 {round(p['title_numbered_ratio'] * 100)}%")
+    if p.get("frame"):
+        out += frame_summary(p["frame"])
+    elif p.get("frame_error"):
+        out.append(f"틀(머리·꼬리·글자 크기) 못 잼: {p['frame_error']}")
     return out
 
 
