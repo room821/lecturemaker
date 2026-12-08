@@ -1001,7 +1001,7 @@ class Deck:
         vw, vh = (float(m.group(1)), float(m.group(2))) if m else (bw, bh - caph)
         w, h = fit((vw, vh), bw, bh - caph)
         fs = [float(x) for x in re.findall(r'font-size\s*[:=]\s*["\']?(\d+(?:\.\d+)?)', svg)] or [24.0]
-        if min(fs) * w / vw < 22:
+        if min(fs) * w / vw < 24:
             self.err(2, self.n, f"도식 글자가 {round(min(fs) * w / vw)}px 로 작아짐(viewBox {round(vw)}×{round(vh)} 이 칸 {round(w)}×{round(h)} 로 줄어듦) — viewBox 를 칸 크기({bw}×{round(bh - caph)})에 맞춰 그리거나 글자를 키움")
         opening = re.match(r"<svg\b[^>]*>", svg)
         tag = re.sub(r'\s(width|height|style)="[^"]*"', "", opening.group(0))
@@ -1020,12 +1020,14 @@ class Deck:
             self.err(1, self.n, "figure.src 는 찾은 그림의 주소(https://… 파일 쪽) — 이름·사이트 이름만 적지 않음")
         if src:
             self.todo_found.append((self.n, str(src).strip(), license or "라이선스 모름"))
-            self.err(0, self.n, f"받아 올릴 그림 「{what[:40]}」 {src} ({license or '라이선스 모름'}) — 교수가 받아 이 대화에 올리면 img 로 넣어 다시 찍음. "
-                                "못 받은 사정은 학생 화면(caption·notes)에 쓰지 않음 — 자리 상자가 보이고 교수에게는 답장으로")
+            self.err(0, self.n, f"받아 올릴 그림 「{what[:40]}」 {src} ({license or '라이선스 모름'}) — 먼저 직접 받아 img 로. "
+                                "자리 상자는 미리 보기용이라 게이트가 넘기지 않음: 못 받으면 figure 를 빼고 이 장을 그림 없이 서게 다시 짜고, "
+                                "deck.json wanted 에 {slide, what, src, license} 로 옮겨 교수에게 답장으로")
         else:
             self.todo_bare.append(self.n)
             self.err(0, self.n, f"그림 넣을 자리 「{what[:40]}」 — 교수에게 「{self.n}장에 이 그림을 넣어 주세요」로 알림(지어 그리지 않음). "
-                                "웹 검색이 되면 공개 소장처에서 찾아 src·license 를 적거나, 받을 수 있으면 받아 img 로")
+                                "웹 검색이 되면 공개 소장처에서 찾아 src·license 를 적거나, 받을 수 있으면 받아 img 로. "
+                                "자리 상자는 게이트가 넘기지 않음 — 끝내 못 받으면 figure 를 빼고 장을 다시 짜고 deck.json wanted 로")
         caph = 40 if caption else 0
         h = min(bh - caph, round(bw * 0.7))
         cap = f'<figcaption>{rich(caption)}</figcaption>' if caption else ""
@@ -1647,8 +1649,54 @@ def scope_checks(deck, dk):
             outs.append(f"{t}({str(it['out']).strip()})")
         else:
             dk.err(1, None, f"scope 「{t}」 에 slides(넣은 장)도 out(뺀 까닭)도 없음")
+    # 읽기용 장은 넓히기(더 깊은 예·사례·더 읽을 것)만. 이번 시간 목표에 든 주제를 읽기로 돌리면 수업에서 핵심이 빠진다 —
+    # 시간이 모자라면 덜 중요한 주제를 읽기로 보내고 목표 주제는 수업 장에 남긴다
+    goals = " ".join(str(g) for x in sl if isinstance(x, dict) for g in (x.get("goals") or []))
+    gnorm = re.sub(r"\s+", "", goals)
+    for it in sc:
+        if not isinstance(it, dict) or not it.get("slides") or not isinstance(it["slides"], list):
+            continue
+        nums = [x for x in it["slides"] if isinstance(x, int) and 1 <= x <= len(sl)]
+        if not nums or not all(sl[x - 1].get("after") for x in nums):
+            continue
+        t = str(it.get("topic", "")).strip()
+        core = re.sub(r"\s+", "", re.sub(r"\(.*?\)", "", t))
+        if len(core) >= 2 and core in gnorm:
+            dk.err(1, None, f"읽기용 장으로 돌린 「{t}」 가 표지의 이번 시간 목표에 있음 — 목표에 든 주제는 수업 장에서 다뤄요"
+                            "(after 를 빼고, 시간이 모자라면 목표 밖 주제를 읽기로)")
+    n_after = sum(1 for x in sl if isinstance(x, dict) and x.get("after"))
+    if reads and (len(reads) > max(1, (len(ins) + len(reads)) // 4) or n_after > max(2, len(sl) // 4)):
+        dk.err(1, None, f"읽기용 주제 {len(reads)}개·읽기용 장 {n_after}장 — 수업에서 다룰 것이 읽기로 많이 빠짐(주제의 4분의 1, 장의 4분의 1 안). "
+                        "읽기용 장은 넓히기(더 깊은 예·사례·더 읽을 것)만 남기고, 핵심 주제는 장을 줄여서라도 수업 장에")
     return (f"넣음 {len(ins)}: " + ", ".join(ins) + (f" / 읽기 {len(reads)}: " + ", ".join(reads) if reads else "")
             + (f" / 뺌 {len(outs)}: " + ", ".join(outs) if outs else " / 뺌 없음"))
+
+
+def wanted_checks(deck, dk):
+    """deck.wanted: 받지 못해 장에 넣지 않은 그림 — 화면에 자리 상자를 남기지 않고 교수에게 알릴 목록으로만.
+    [{"slide": 장 번호, "what": "만든 이, 그림 이름, 연도, 소장처", "src": "https://…(찾았으면)", "license": "…"}]
+    마지막 줄의 「받아 올릴 그림」·「찾은 그림 없음」에 장 번호로 모인다."""
+    w = deck.get("wanted")
+    if w is None:
+        return
+    sl = deck.get("slides", [])
+    if not isinstance(w, list):
+        dk.err(1, None, "wanted 는 목록 — [{\"slide\": 장 번호, \"what\": \"…\", \"src\": \"https://…\", \"license\": \"…\"}]")
+        return
+    for i, it in enumerate(w, 1):
+        n = it.get("slide") if isinstance(it, dict) else None
+        what = str(it.get("what", "")).strip() if isinstance(it, dict) else ""
+        if not isinstance(n, int) or not 1 <= n <= len(sl) or len(what) < 6:
+            dk.err(1, None, f"wanted {i}번째: slide(이 덱의 장 번호)와 what(만든 이·그림 이름·연도·소장처)이 필요")
+            continue
+        src = str(it.get("src") or "").strip()
+        if src and not re.match(r"https?://\S+$", src):
+            dk.err(1, n, "wanted.src 는 찾은 그림의 주소(https://… 파일 쪽) — 이름·사이트 이름만 적지 않음")
+            continue
+        if src:
+            dk.todo_found.append((n, src, it.get("license") or "라이선스 모름"))
+        else:
+            dk.todo_bare.append(n)
 
 
 FIG_MIN_W = 250  # 이보다 좁은 그림은 아이콘·장식으로 보고 범위 대조에서 뺌
@@ -2218,6 +2266,7 @@ def main():
     scope_line = scope_checks(deck, dk)
     if scope_line:
         print(f"[범위] {scope_line} — 이 줄을 수업 계획표의 다룰 범위로 교수에게 보여 줘요. 표준 교과서 그 절에 있는데 여기 없는 하위 주제가 떠오르면 넣거나(시간이 모자라면 읽기용 장 after) 뺌 까닭을 적고 다시 찍어요")
+    wanted_checks(deck, dk)
     reason_checks(deck, dk, base)
     media_line = media_checks(deck, dk)
     book_line = textbook_checks(deck, dk)
@@ -2313,12 +2362,12 @@ def main():
     if dk.todo_found:
         tail = (f"받아 올릴 그림 {len(dk.todo_found)}장(" + ", ".join(f"{n}장" for n, _, _ in dk.todo_found)
                 + "): 먼저 직접 받아 봐요 — 터미널·파이썬에서 그 그림 파일 주소를 `curl -L -o media/이름.jpg` 로(400·403 이면 같은 그림의 원본이나 다른 크기 주소로), "
-                  "받으면 figure.img 로 바꾸고 caption 에 작가·라이선스를 적어 다시 찍어요. 바깥 주소가 안 열리는 환경이면 위 주소·라이선스를 답장으로 교수에게"
-                  "(못 받은 사정은 화면에 안 씀) — 받아 올려 주면 img 로 넣어 다시 찍어요 · " + tail)
+                  "받으면 figure.img 로 바꾸고 caption 에 작가·라이선스를 적어 다시 찍어요. 바깥 주소가 안 열리는 환경이면 그 장 figure 를 빼고 그림 없이 서게 다시 짜고"
+                  "(자리 상자는 게이트가 넘기지 않음) 주소·라이선스를 wanted 에 두어 답장으로 교수에게(못 받은 사정은 화면에 안 씀) — 받아 올려 주면 img 로 넣어 다시 찍어요 · " + tail)
     # 바깥 주소가 막힌 작업 환경도 있고 열린 환경도 있다 — 받을 수 있는 환경이면 시키지 않아도 받게
     if dk.todo_bare:
         tail = (f"그림 자리 {len(dk.todo_bare)}곳 찾은 그림 없음(" + ", ".join(f"{n}장" for n in dk.todo_bare)
-                + "): 웹 검색이 되면 찾아 src·license 를 적고 다시 찍어요 · " + tail)
+                + "): 웹 검색이 되면 찾아 src·license 를 적고 다시 찍어요. 끝내 못 받으면 장을 그림 없이 다시 짜고 wanted 로 교수에게 · " + tail)
     # 원고 없이 화면 글만 쓴 장에는 이웃 장의 결론 줄·글머리가 들어가 한 칸씩 밀리기 쉽다.
     # 원고(원칙 3)가 있어야 화면 글이 그 장 말인지 대조된다 — 본문 장에서 빈 원고를 짚는다
     bare = [i + 1 for i, s in enumerate(sl)

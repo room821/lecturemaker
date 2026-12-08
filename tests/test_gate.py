@@ -85,6 +85,63 @@ class Judge(unittest.TestCase):
         self.assertFalse(any("쪽 번호" in msg for _, _, msg in probs))  # 본보기 없으면 머리·꼬리는 안 봄
 
 
+class Legible(unittest.TestCase):
+    """본보기와 상관없이 읽히는 장인지: 빈 그림 자리, 글자·바탕 대비, 표 크기·비율."""
+
+    def probs(self, m, frame=None):
+        return gate.judge(m, frame)
+
+    def test_placeholder_box_blocks(self):
+        for label in ("그림 넣을 자리", "Figure to add", "사진 들어갈 자리"):
+            m = [ok_slide(i) for i in range(1, 4)]
+            m[1]["spans"].append(span(label, 0.3, 0.5, 0.03))
+            self.assertTrue(any(c == 1 and n == 2 and "그림 자리" in msg for c, n, msg in self.probs(m)), label)
+        m = [ok_slide(i) for i in range(1, 4)]
+        m[1]["spans"].append(span("그림에서 오른쪽 자리를 봐요", 0.3, 0.5, 0.03))
+        self.assertFalse(any("그림 자리" in msg for _, _, msg in self.probs(m)))
+
+    def test_low_contrast_blocks(self):
+        m = [ok_slide(i) for i in range(1, 3)]
+        low = dict(span("옅은 회색 설명 글", 0.05, 0.6, 0.026), fg="rgb(190, 190, 190)", bg="rgb(255, 255, 255)")
+        m[1]["spans"].append(low)
+        self.assertTrue(any(c == 1 and n == 2 and "대비" in msg for c, n, msg in self.probs(m)))
+        ok = dict(low, fg="rgb(82, 82, 91)")
+        m[1]["spans"][-1] = ok
+        self.assertFalse(any("대비" in msg for _, _, msg in self.probs(m)))
+
+    def test_large_text_needs_less_contrast(self):
+        m = [ok_slide(i) for i in range(1, 3)]
+        m[1]["spans"].append(dict(span("큰 제목", 0.05, 0.2, 0.05), fg="rgb(130, 130, 130)", bg="rgb(255, 255, 255)"))  # 3.9:1
+        self.assertFalse(any("대비" in msg for _, _, msg in self.probs(m)))
+
+    def test_translucent_text_and_color_mix(self):
+        self.assertLess(gate.contrast("rgba(0, 0, 0, 0.3)", "rgb(255, 255, 255)"), 3)
+        self.assertGreater(gate.contrast("rgb(17, 17, 17)", "color(srgb 0.96 0.95 0.95)"), 15)
+        self.assertIsNone(gate.contrast("rgb(0, 0, 0)", "oklch(0.9 0.1 30)"))
+
+    def test_no_background_known_is_skipped(self):
+        m = [ok_slide(i) for i in range(1, 3)]
+        m[1]["spans"].append(dict(span("사진 위 글", 0.05, 0.6, 0.026), fg="rgb(200, 200, 200)", bg=None))
+        self.assertFalse(any("대비" in msg for _, _, msg in self.probs(m)))
+
+    def test_sentence_table_blocks_numeric_does_not(self):
+        m = [ok_slide(i) for i in range(1, 3)]
+        m[1]["tables"] = [[15, 12]]  # 문장 칸 12개
+        self.assertTrue(any(c == 1 and n == 2 and "문장 칸 12" in msg for c, n, msg in self.probs(m)))
+        m[1]["tables"] = [[60, 0]]  # 큰 숫자 계산표
+        self.assertFalse(any("문장 칸" in msg for _, _, msg in self.probs(m)))
+
+    def test_table_heavy_deck_warns(self):
+        m = [ok_slide(i) for i in range(1, 11)]
+        for s in m[1:5]:
+            s["tables"] = [[12, 2]]
+        ps = [p for p in self.probs(m) if "표 있는 장" in p[2]]
+        self.assertTrue(ps and ps[0][0] == 0)
+        for s in m[2:5]:
+            s["tables"] = []
+        self.assertFalse(any("표 있는 장" in msg for _, _, msg in self.probs(m)))
+
+
 class Review(unittest.TestCase):
     def test_review_must_match_current_draft(self):
         tmp = tempfile.mkdtemp()
@@ -157,7 +214,7 @@ class EndToEnd(unittest.TestCase):
     def test_failure_removes_old_final(self):
         os.makedirs(os.path.join(self.work, "final"))
         open(os.path.join(self.work, "final", "slides.html"), "w").write("old")
-        d = self.deck(body_px=10)  # 통념 하한(22px)보다 작은 본문
+        d = self.deck(body_px=10)  # 통념 하한(24px)보다 작은 본문
         r = self.run_gate(d)
         self.assertEqual(r.returncode, 1, r.stdout + r.stderr)
         self.assertFalse(os.path.exists(os.path.join(self.work, "final")))

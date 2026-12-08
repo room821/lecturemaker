@@ -8,6 +8,7 @@ gate.json: floor.json 과 같은 칸(pages·media·figures_out·errata) + "style
 차례:
   G1~G4 바닥(floor_check): 교재 그림 다 넣기·그림 속 말·교과서 숫자 대조·교재 오기·형식
   G5 본보기 닮음: 본보기 틀(style_profile 의 frame)과 대 봄 — 쪽 번호·머리줄 자리, 가장 작은 글자, 장당 글자
+      읽히는 장: 빈 그림 자리 상자, 글자·바탕 대비, 한 장 표 칸 수, 표 있는 장의 비율(알림)
   G6 렌더 측정: 브라우저로 그려 장 밖으로 넘친 것·잘린 글
   G7 눈 검수: work/sheet.jpg 를 보고 쓴 work/review.json 이 지금 draft 와 맞아야
 다 넘으면 work/final/slides.html 과 work/gate-report.json. 하나라도 못 넘으면 work/final/ 을 지운다.
@@ -32,8 +33,14 @@ import shoot_deck  # noqa: E402
 from shoot_figs import find_browser  # noqa: E402
 
 DIGITS = re.compile(r"^\d{1,3}$")
-DEFAULT_MIN = 22 / 1080      # [통념] 본보기 없을 때 가장 작은 글자 하한(높이 1080 장의 22px)
+DEFAULT_MIN = 24 / 1080      # [통념] 본보기 없을 때 가장 작은 글자 하한(높이 1080 장의 24px — 강의실 뒷줄에서 읽히는 크기)
 DEFAULT_MAX_CHARS = 320      # [통념] 본보기 없을 때 장당 글자 알림(막지 않음 — 잰 근거 없음)
+CONTRAST_MIN, CONTRAST_LARGE = 4.5, 3.0   # [통념] WCAG AA — 보통 글 4.5:1, 큰 글(36px 이상, 굵으면 28px 이상) 3:1
+MAX_WORDY_CELLS = 9          # [통념] 한 표에 문장 칸(12자 넘는 칸) 상한 — 숫자 표는 커도 읽히지만 문장 칸이 많으면 못 읽고 관계도 안 보임
+TABLE_SHARE = 0.3            # [통념] 표 있는 장이 본문 장의 이만큼을 넘으면 알림
+# 빈 그림 자리: 넘기는 교안에 「여기 그림」 상자를 남기면 학생 화면에 빈 칸이 보인다
+PLACEHOLDER = re.compile(r"(그림|사진|이미지|도판)\s*(을\s*|를\s*)?(넣을|들어갈|올릴|붙일)\s*자리|(그림|사진|이미지|도판)\s*자리$"
+                         r"|figure to add|image placeholder|insert (an? )?(image|figure|picture) here", re.I)
 REVIEW_ITEMS = [
     "겹치거나 잘린 글이 없다",
     "그림 속 글자와 표가 읽힌다",
@@ -53,13 +60,15 @@ var out=[];document.querySelectorAll('section.slide').forEach(function(s){
   if(cs.display==='none'||cs.visibility==='hidden'||+cs.opacity===0)continue;
   var rg=document.createRange();rg.selectNodeContents(nd);var rs=[].slice.call(rg.getClientRects()).filter(function(r){return r.width>0&&r.height>0});
   if(!rs.length)continue;var x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;rs.forEach(function(r){x0=Math.min(x0,r.left);y0=Math.min(y0,r.top);x1=Math.max(x1,r.right);y1=Math.max(y1,r.bottom)});
-  spans.push({t:t,box:[(x0-R.left)/R.width,(y0-R.top)/R.height,(x1-R.left)/R.width,(y1-R.top)/R.height],size:parseFloat(cs.fontSize)/R.height,color:hex(cs.color)});}
+  var bg=null;if(!el.closest('svg')){for(var a=el;a;a=a.parentElement){var ac=getComputedStyle(a);if(ac.backgroundImage&&ac.backgroundImage!=='none')break;var bc=ac.backgroundColor;if(bc&&!/^rgba\(.*,\s*0\)$/.test(bc)&&bc!=='transparent'){bg=bc;break;}}if(!a&&!bg)bg='rgb(255, 255, 255)';}
+  spans.push({t:t,box:[(x0-R.left)/R.width,(y0-R.top)/R.height,(x1-R.left)/R.width,(y1-R.top)/R.height],size:parseFloat(cs.fontSize)/R.height,color:hex(cs.color),fg:cs.color,bg:bg,bold:+cs.fontWeight>=700});}
+ var tables=[].slice.call(s.querySelectorAll('table')).filter(function(t){return !t.closest('aside.slide-notes')}).map(function(t){var c=[].slice.call(t.querySelectorAll('td,th'));return [c.length,c.filter(function(x){return (x.innerText||'').replace(/\s/g,'').length>12}).length]});
  [s].concat([].slice.call(s.querySelectorAll('*'))).forEach(function(el){if(el.closest('aside.slide-notes'))return;var cs=getComputedStyle(el);
   if(cs.display==='none'||cs.visibility==='hidden')return;var r=el.getBoundingClientRect();if(!r.width||!r.height)return;
   var txt=(el.innerText||'').trim(),vis=txt||el.tagName==='IMG';
   if(el!==s&&vis&&(r.left<R.left-2||r.top<R.top-2||r.right>R.right+2||r.bottom>R.bottom+2)&&!el.children.length)over.push({what:'out',tag:el.tagName,text:txt.slice(0,30)});
   if(vis&&(cs.overflowY!=='visible'||cs.overflow!=='visible')&&el.clientHeight>0&&el.scrollHeight>el.clientHeight+3)over.push({what:'clip',tag:el.tagName,text:txt.slice(0,30)});});
- out.push({w:R.width,h:R.height,spans:spans,over:over});});
+ out.push({w:R.width,h:R.height,spans:spans,over:over,tables:tables});});
 var pre=document.createElement('pre');pre.id='__gate';pre.textContent=JSON.stringify(out);document.body.appendChild(pre);})();</script>
 """
 
@@ -90,6 +99,37 @@ def _nchars(t):
     return len(re.sub(r"\s", "", t))
 
 
+def _rgba(c):
+    """getComputedStyle 색 문자열 → (r, g, b, a). 못 읽으면 None."""
+    c = (c or "").strip()
+    m = re.findall(r"[\d.]+", c)
+    if len(m) < 3:
+        return None
+    if c.startswith("color(srgb"):  # color-mix() 는 0~1 값으로 계산됨
+        return tuple(float(x) * 255 for x in m[:3]) + (float(m[3]) if len(m) > 3 else 1.0,)
+    if not c.startswith("rgb"):  # lab·oklch 같은 다른 색 공간은 재지 않음
+        return None
+    return tuple(float(x) for x in m[:3]) + (float(m[3]) if len(m) > 3 else 1.0,)
+
+
+def _lum(rgb):
+    def ch(v):
+        v /= 255
+        return v / 12.92 if v <= 0.03928 else ((v + 0.055) / 1.055) ** 2.4
+    return 0.2126 * ch(rgb[0]) + 0.7152 * ch(rgb[1]) + 0.0722 * ch(rgb[2])
+
+
+def contrast(fg, bg):
+    """글자색·바탕색(계산된 CSS 색) 대비. 글자색이 반투명이면 바탕에 섞어 잰다. 못 재면 None."""
+    f, b = _rgba(fg), _rgba(bg)
+    if not f or not b:
+        return None
+    a = f[3]
+    f = tuple(f[i] * a + b[i] * (1 - a) for i in range(3))
+    l1, l2 = sorted((_lum(f), _lum(b)), reverse=True)
+    return (l1 + 0.05) / (l2 + 0.05)
+
+
 def judge(slides, frame):
     """잰 값(measure)을 본보기 틀(frame, 없으면 None)과 대 본다 → [(코드, 장, 말)]."""
     probs = []
@@ -100,7 +140,7 @@ def judge(slides, frame):
         pn = pn if pn and pn["share"] >= 0.8 else None
         rh = rh if rh and rh["share"] >= 0.6 else None
     min_ok = frame["type"]["min"] * 0.9 if frame else DEFAULT_MIN
-    min_tag = f"[본보기] 본보기의 가장 작은 글자 {round(frame['type']['min'] * 1080)}px" if frame else "[통념] 22px"
+    min_tag = f"[본보기] 본보기의 가장 작은 글자 {round(frame['type']['min'] * 1080)}px" if frame else "[통념] 24px"
     max_chars = round(frame["density"]["chars"]["p90"] * 1.5) if frame else DEFAULT_MAX_CHARS
     max_tag = f"[본보기] 본보기 글 있는 장의 90% 가 {frame['density']['chars']['p90']}자 아래" if frame else "[통념]"
     no_pn, no_rh = [], []
@@ -130,6 +170,25 @@ def judge(slides, frame):
             if p5 < min_ok:
                 small = [x["t"][:20] for x in body if x["size"] < min_ok][:2]
                 probs.append((1, n, f"G5 글자가 너무 작음: {round(p5 * 1080)}px(높이 1080 기준) — {min_tag}. 「{' / '.join(small)}」 — 줄이거나 장을 나눔, 글자를 줄여 맞추지 않음"))
+        ph = [x["t"] for x in sp if PLACEHOLDER.search(x["t"])]
+        if ph:
+            probs.append((1, n, f"빈 그림 자리 「{ph[0][:30]}」 — 넘기는 교안에 그림 없는 자리 상자를 남기지 않아요. 그림을 받아 넣거나, "
+                                "못 받으면 이 장을 그림 없이 서게 다시 짜고(관계를 보이는 도식·다른 장 꼴) 넣으면 좋을 그림은 답장으로 교수에게"))
+        low = []
+        for x in sp:
+            if x.get("bg") is None or "fg" not in x:
+                continue
+            r = contrast(x["fg"], x["bg"])
+            px = x["size"] * 1080
+            need = CONTRAST_LARGE if px >= 36 or (x.get("bold") and px >= 28) else CONTRAST_MIN
+            if r is not None and r < need:
+                low.append((r, x["t"][:20], need))
+        if low:
+            r, t, need = min(low)
+            probs.append((1, n, f"글자와 바탕 대비가 낮음 {r:.1f}:1(필요 {need}:1) 「{t}」 외 {len(low) - 1}곳 — [통념] 화면에 비추면 더 흐려짐. 글자를 진하게(먹색) 하거나 바탕을 옅게"))
+        wordy = max([t[1] if isinstance(t, (list, tuple)) else 0 for t in s.get("tables") or []] or [0])
+        if wordy > MAX_WORDY_CELLS:
+            probs.append((1, n, f"표에 문장 칸 {wordy}개 — [통념] 한 표 {MAX_WORDY_CELLS}개 안(숫자 칸은 안 셈). 구조·작동·과정·원인이면 단면·흐름 그림으로, 아니면 장을 나누거나 칸을 낱말로"))
         nch = sum(_nchars(x["t"]) for x in body)
         if nch > max_chars:
             # 글자 수 상한은 본보기를 잰 값일 때만 막는다 — [통념] 값은 잰 근거가 없어 알림만
@@ -139,6 +198,10 @@ def judge(slides, frame):
                 probs.append((1, n, f"G6 장 밖으로 넘침: {o['tag']} 「{o['text']}」"))
             else:
                 probs.append((1, n, f"G6 글이 칸에서 잘림: {o['tag']} 「{o['text']}」"))
+    tab = [n for n, s in enumerate(slides, 1) if s.get("tables")]
+    if len(tab) >= 3 and len(tab) / max(1, len(slides) - 2) > TABLE_SHARE:
+        probs.append((0, None, f"표 있는 장 {len(tab)}개({','.join(map(str, tab[:8]))}) — [통념] 본문 장의 {round(TABLE_SHARE * 100)}% 넘음. "
+                               "구조·작동·과정·원인을 말하는 장은 표 대신 그림(단면·흐름·관계도)으로, 표는 값을 견줄 때만"))
     rest = max(1, len(slides) - 1)
     if pn and len(no_pn) / rest > 0.1:
         probs.append((1, None, f"G5 쪽 번호 없는 장 {len(no_pn)}개({','.join(map(str, no_pn[:8]))}) — [본보기] 본보기는 장의 {round(pn['share'] * 100)}% 에 같은 자리(가로 {round(pn['box'][0] * 100)}%, 세로 {round(pn['box'][1] * 100)}%) 쪽 번호"))

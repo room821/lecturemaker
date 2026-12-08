@@ -1192,3 +1192,52 @@ class CauseSlide(unittest.TestCase):
         ca = [dict(c, desc=long) for c in self.CA] + [dict(self.CA[0], desc=long)]
         out, _, _ = build(edit=insert(body_slide("cause", causes=ca, result=self.RE, effects=self.EF)))
         self.assertIn("[넘침] 3장", out)
+
+
+class WantedFigures(unittest.TestCase):
+    """받지 못한 그림은 화면에 자리 상자를 남기지 않고 deck.wanted 로 — 마지막 줄에 장 번호로 모여 교수에게 간다."""
+
+    def test_wanted_listed_without_box(self):
+        def edit(deck):
+            deck["wanted"] = [{"slide": 3, "what": "구조 도판, 만든 이, 연도, 소장처", "src": "https://example.org/file.jpg", "license": "CC BY 4.0"},
+                              {"slide": 4, "what": "사료 사진, 소장처 이름"}]
+        out, html_, code = build(edit)
+        self.assertEqual(code, 0, out)
+        last = out.splitlines()[-1]
+        self.assertIn("받아 올릴 그림 1장(3장)", last)
+        self.assertIn("찾은 그림 없음(4장)", last)
+        self.assertNotIn("그림 넣을 자리", html_)
+
+    def test_wanted_needs_slide_and_name(self):
+        for bad in ([{"slide": 99, "what": "구조 도판, 소장처 이름"}], [{"slide": 3, "what": "그림"}],
+                    [{"slide": 3, "what": "구조 도판, 소장처 이름", "src": "공개 소장처"}], {"slide": 3}):
+            out, _, code = build(lambda d, b=bad: d.__setitem__("wanted", b))
+            self.assertEqual(code, 1, (bad, out[-300:]))
+
+
+class AfterClassReading(unittest.TestCase):
+    """읽기용 장(after)은 넓히기만 — 표지 목표에 든 주제를 읽기로 돌리거나, 읽기로 빠진 것이 많으면 막는다."""
+
+    def test_extension_topic_after_is_fine(self):
+        def edit(deck):
+            deck["slides"][10]["after"] = True
+        out, _, code = build(edit)
+        self.assertNotIn("읽기용 장으로 돌린", out)
+        self.assertNotIn("읽기로 많이 빠짐", out)
+        self.assertIn("읽기 1:", out)
+
+    def test_goal_topic_after_blocks(self):
+        def edit(deck):
+            deck["slides"][10]["after"] = True
+            deck["slides"][0]["goals"][2] = "포도당 신생합성의 우회 단계가 왜 필요한지 설명할 수 있다"
+        out, _, code = build(edit)
+        self.assertEqual(code, 1)
+        self.assertIn("목표에 있음", out)
+
+    def test_too_much_after_blocks(self):
+        def edit(deck):
+            for i in (8, 9, 10):
+                deck["slides"][i]["after"] = True
+        out, _, code = build(edit)
+        self.assertEqual(code, 1)
+        self.assertIn("읽기로 많이 빠짐", out)
