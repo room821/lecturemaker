@@ -32,11 +32,11 @@ HOOK_TYPES = {"비유", "기억", "대비", "예"}
 ALL_KINDS = BODY_KINDS | {"cover", "section", "statement", "question", "answer", "summary", "custom", "break"}
 # 빌더가 화면에 찍는 꼬리표. 덱 lang 이 en 이면 영어로 — 「화면은 영어로」 교안에 한국어 꼬리표가 남지 않게
 LABELS = {
-    "ko": {"goals": "이번 시간 목표", "why": "왜", "but": "다만", "discuss": "조별 토론", "think": "생각해 볼 질문",
+    "ko": {"goals": "이번 시간 목표", "case": "사례", "why": "왜", "but": "다만", "discuss": "조별 토론", "think": "생각해 볼 질문",
            "answer": "답", "wrong": "다른 보기는", "check": "스스로 점검", "next": "다음 시간", "summary": "오늘 정리",
            "todo": "그림 넣을 자리", "after": "수업 뒤 읽기", "terms": "그림 속 말", "break": "쉬는 시간", "min": "분", "resume": "다시 시작",
            "hook": {"비유": "비유", "기억": "기억", "대비": "대비", "예": "예"}},
-    "en": {"goals": "Learning goals", "why": "Why", "but": "But", "discuss": "Group discussion", "think": "Think about it",
+    "en": {"goals": "Learning goals", "case": "Case", "why": "Why", "but": "But", "discuss": "Group discussion", "think": "Think about it",
            "answer": "Answer", "wrong": "Other choices", "check": "Check yourself", "next": "Next class", "summary": "Today's summary",
            "todo": "Figure to add", "after": "Read after class", "terms": "Labels", "break": "Break", "min": " min", "resume": "When we come back",
            "hook": {"비유": "Analogy", "기억": "Remember", "대비": "Contrast", "예": "Example"}},
@@ -1075,7 +1075,11 @@ class Deck:
         abc = len(ch) >= 2 and all(re.match(rf"^\s*{chr(65 + i)}\s*[.)]\s", c) for i, c in enumerate(ch))
         if abc:
             ch = [re.sub(r"^\s*[A-Z]\s*[.)]\s*", "", c) for c in ch]
+        # case: 적용 문제의 새 사례·자료(배운 틀을 처음 보는 상황에 써 보게) — 질문 위 상자로. 수업 중 연습이 회상 퀴즈 하나뿐이었다
+        case = str(s.get("case", "")).strip()
+        cbox = f'<div class="case"><div class="label">{self.L["case"]}</div><p>{rich(case)}</p></div>' if case else ""
         h = 36 + 38 + text_h(q, 54, CW, 1.35, True) + (40 if ch else 0) + sum(text_h(c, 40, CW - 120, 1.4) + 40 + 14 for c in ch)
+        h += (text_h(case, 32, CW - 60, 1.45) + 90) if case else 0
         self.overflow(h, BOTTOM - TOP - 120, "질문")
         cc = "".join(f"<li>{rich(c)}</li>" for c in ch)
         # 토론 질문은 답 장이 없다 — 진행 순서(개인→조→발표)를 질문 아래에. 정답 장을 억지로 붙여 「정답은 하나가 아니다」가
@@ -1090,18 +1094,19 @@ class Deck:
         lab = s.get("label", self.L["discuss"] if ds else self.L["think"])
         fig = s.get("figure")
         # 질문 한 줄만 있는 장은 화면 대부분이 빈다 — 학생이 무엇을 보고 답할지(그림·보기)가 화면에 있어야 한다
-        if not fig and len(ch) < 2 and not ds:
+        if not fig and len(ch) < 2 and not ds and not case:
             self.err(1, self.n, "질문만 있는 장 — 학생이 보고 답할 것을 화면에: 보기(choices) 2~4개, 또는 생각할 그림(figure: {img, terms} · {svg})")
         if fig:
             fh, fw, figure = self.figure_box(fig, LEFT_W, BOTTOM - TOP - 40, side=True)
             tl, th = self.side_terms
             qh = th + 40 + text_h(q, 40, RIGHT_W, 1.35, True) + sum(text_h(c, 32, RIGHT_W - 56) + 12 for c in ch) + (30 if ch else 0)
             qh += (40 + sum(text_h(d, 30, RIGHT_W - 70) + 12 for d in ds)) if ds else 0
+            qh += (text_h(case, 28, RIGHT_W - 50, 1.45) + 80) if case else 0
             self.overflow(qh, BOTTOM - TOP - 40, "그림 옆 질문")
-            return (f'<div class="qsplit">{figure}<div class="qside"><div class="label">{rich(lab)}</div><p class="qtext">{rich(q)}</p>'
+            return (f'<div class="qsplit">{figure}<div class="qside">{cbox}<div class="label">{rich(lab)}</div><p class="qtext">{rich(q)}</p>'
                     + (f'<ol class="choices"{ABC_TYPE if abc else ""}>{cc}</ol>' if cc else "")
                     + (f'<ol class="discuss">{dd}</ol>' if dd else "") + tl + "</div></div>")
-        return (f'<div class="qbox"><div class="label">{rich(lab)}</div><p class="qtext">{rich(q)}</p>' + (f'<ol class="choices"{ABC_TYPE if abc else ""}>{cc}</ol>' if cc else "")
+        return (f'<div class="qbox">{cbox}<div class="label">{rich(lab)}</div><p class="qtext">{rich(q)}</p>' + (f'<ol class="choices"{ABC_TYPE if abc else ""}>{cc}</ol>' if cc else "")
                 + (f'<ol class="discuss">{dd}</ol>' if dd else "") + "</div>")
 
     def k_answer(self, s):
@@ -1564,6 +1569,9 @@ h1 { font-size:80px; font-weight:800; line-height:1.15; letter-spacing:-0.03em; 
 .goals ol { padding-left:44px; }
 .goals li { font-size:34px; line-height:1.5; }
 .qbox { margin:auto 0; border-top:4px solid var(--acc); padding-top:36px; }
+.case { background:var(--sub); padding:22px 30px 24px; margin-bottom:30px; }
+.case p { font-size:32px; line-height:1.45; color:var(--ink); }
+.qside .case p { font-size:28px; }
 .qtext { font-size:48px; font-weight:800; line-height:1.35; }
 .choices { margin-top:30px; padding-left:56px; }
 .choices li { font-size:36px; line-height:1.5; margin-bottom:14px; }

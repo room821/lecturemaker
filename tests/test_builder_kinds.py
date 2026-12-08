@@ -1241,3 +1241,27 @@ class AfterClassReading(unittest.TestCase):
         out, _, code = build(edit)
         self.assertEqual(code, 1)
         self.assertIn("읽기로 많이 빠짐", out)
+
+
+class ApplyCase(unittest.TestCase):
+    """적용 문제: question.case 의 새 사례가 질문 위 상자로 찍히고, 사례만 있어도 「질문만 있는 장」이 아니다."""
+
+    def q(self, **kw):
+        s = {"kind": "question", "q": "이 사례에서 먼저 따질 것은 무엇인가요?", "label": "짝과 3분"}
+        s.update(kw)
+        a = {"kind": "answer", "q": "먼저 따질 것", "answer": "조건부터 확인해요.", "why": ["첫째 까닭이에요.", "둘째 까닭이에요."]}
+        return s, a
+
+    def test_case_box_rendered(self):
+        s, a = self.q(case="가 회사는 지난해 값을 두 번 올렸고 손님 수는 그대로였어요. 같은 동네에 새 가게 세 곳이 생겼어요.")
+        out, html_, code = build(insert(s, a))
+        self.assertEqual(code, 0, out)
+        self.assertIn('class="case"', html_)
+        self.assertIn("새 가게 세 곳", html_)
+        self.assertNotIn("질문만 있는 장", out)
+
+    def test_question_only_still_blocks(self):
+        s, a = self.q()
+        out, _, code = build(insert(s, a))
+        self.assertEqual(code, 1)
+        self.assertIn("질문만 있는 장", out)
