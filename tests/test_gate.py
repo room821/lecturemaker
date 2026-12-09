@@ -234,5 +234,65 @@ class EndToEnd(unittest.TestCase):
         self.assertIn("G6", r.stdout)
 
 
+class FigureCollisions(unittest.TestCase):
+    """그림(svg) 안에서 글끼리 겹침, 이름표가 점을 덮음, 상자가 그림 틀에 걸려 잘림 — 실제 브라우저로 잰다."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.browser = find_browser()
+        if not cls.browser:
+            raise unittest.SkipTest("브라우저 없음")
+
+    def over(self, svg):
+        tmp = tempfile.mkdtemp()
+        try:
+            p = os.path.join(tmp, "d.html")
+            open(p, "w", encoding="utf-8").write(
+                "<!doctype html><html><head><meta charset='utf-8'></head><body>"
+                '<section class="slide" style="width:1920px;height:1080px;position:relative;overflow:hidden;background:#fff">'
+                f'<div style="width:1200px;margin:80px">{svg}</div></section></body></html>')
+            m = gate.measure(p, self.browser)
+        finally:
+            shutil.rmtree(tmp)
+        return [o for o in m[0]["over"] if o["what"] in ("overlap", "figclip")]
+
+    def test_rotated_axis_title_touching_tick_labels(self):
+        svg = ('<svg viewBox="0 0 1000 700" width="1000" height="700">'
+               '<text x="112" y="330" font-size="31" text-anchor="end">2,000</text>'
+               '<text x="50" y="315" font-size="34" text-anchor="middle" transform="rotate(-90 50 315)">떨어진 거리(km)</text></svg>')
+        self.assertTrue(any("2,000" in o["text"] for o in self.over(svg)))
+
+    def test_label_covering_a_point(self):
+        svg = ('<svg viewBox="0 0 1000 700" width="1000" height="700">'
+               '<circle cx="300" cy="300" r="10" fill="#222"/><text x="290" y="312" font-size="30">하와이섬</text></svg>')
+        self.assertTrue(any("하와이섬" in o["text"] for o in self.over(svg)))
+
+    def test_box_stroke_cut_by_figure_edge(self):
+        svg = ('<svg viewBox="0 0 1000 700" width="1000" height="700">'
+               '<rect x="0" y="200" width="275" height="120" fill="#fff" stroke="#0B5D5E" stroke-width="4"/>'
+               '<rect x="800" y="200" width="300" height="120" fill="#fff" stroke="#0B5D5E" stroke-width="3"/></svg>')
+        self.assertEqual(len([o for o in self.over(svg) if o["what"] == "figclip"]), 2)
+
+    def test_clean_figure_passes(self):
+        # 두 줄 이름표(줄끼리 맞닿음), 지도 끝에 걸친 자료 점, 떨어진 글 — 모두 결함 아님
+        svg = ('<svg viewBox="0 0 1000 700" width="1000" height="700">'
+               '<rect x="10" y="10" width="980" height="680" fill="none" stroke="#999" stroke-width="2"/>'
+               '<text x="300" y="200" font-size="31" text-anchor="middle">변환 단층</text>'
+               '<text x="300" y="232" font-size="31" text-anchor="middle">반대로 어긋남 — 지진</text>'
+               '<circle cx="999" cy="400" r="4" fill="#b40"/><circle cx="500" cy="500" r="6" fill="#222"/>'
+               '<text x="515" y="510" font-size="28">하와이</text>'
+               '<text x="112" y="176" font-size="31" text-anchor="end">2,000</text>'
+               '<text x="40" y="400" font-size="34" text-anchor="middle" transform="rotate(-90 40 400)">거리</text></svg>')
+        self.assertEqual(self.over(svg), [])
+
+    def test_judge_reports_collisions(self):
+        m = [ok_slide(1), ok_slide(2)]
+        m[1]["over"] = [{"what": "overlap", "tag": "svg", "text": "2,000 / 떨어진 거리"},
+                        {"what": "figclip", "tag": "rect", "text": ""}]
+        probs = [p for p in gate.judge(m, FRAME) if p[0] == 1 and p[1] == 2]
+        self.assertTrue(any("G6" in msg and "겹" in msg for _, _, msg in probs))
+        self.assertTrue(any("G6" in msg and "그림 틀" in msg for _, _, msg in probs))
+
+
 if __name__ == "__main__":
     unittest.main()

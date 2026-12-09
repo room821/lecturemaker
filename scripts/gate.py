@@ -9,7 +9,7 @@ gate.json: floor.json 과 같은 칸(pages·media·figures_out·errata) + "style
   G1~G4 바닥(floor_check): 교재 그림 다 넣기·그림 속 말·교과서 숫자 대조·교재 오기·형식
   G5 본보기 닮음: 본보기 틀(style_profile 의 frame)과 대 봄 — 쪽 번호·머리줄 자리, 가장 작은 글자, 장당 글자
       읽히는 장: 빈 그림 자리 상자, 글자·바탕 대비, 한 장 표 칸 수, 표 있는 장의 비율(알림)
-  G6 렌더 측정: 브라우저로 그려 장 밖으로 넘친 것·잘린 글
+  G6 렌더 측정: 브라우저로 그려 장 밖으로 넘친 것·잘린 글, 그림(svg) 안 글 겹침·점 덮은 이름표·그림 틀에 걸려 잘린 상자
   G7 눈 검수: work/sheet.jpg 를 보고 쓴 work/review.json 이 지금 draft 와 맞아야
 다 넘으면 work/final/slides.html 과 work/gate-report.json. 하나라도 못 넘으면 work/final/ 을 지운다.
 끝 코드: 0 통과(final 씀), 1 고칠 것, 3 도구 없음(브라우저), 4 빈 장, 5 눈 검수 기록 필요.
@@ -52,6 +52,17 @@ REVIEW_ITEMS = [
 MEASURE_JS = r"""
 <script>(function(){
 function hex(c){var m=c.match(/\d+(\.\d+)?/g);if(!m)return c;return '#'+m.slice(0,3).map(function(v){return ('0'+Math.round(+v).toString(16)).slice(-2)}).join('').toUpperCase();}
+function shown(el){for(var a=el;a&&a.nodeType===1;a=a.parentElement){var c=getComputedStyle(a);if(c.display==='none'||c.visibility==='hidden'||+c.opacity===0)return false;}return true;}
+function cut(a,b){return [Math.min(a.right,b.right)-Math.max(a.left,b.left),Math.min(a.bottom,b.bottom)-Math.max(a.top,b.top)];}
+// 그림(svg) 안: 글끼리 겹침(돌린 축 이름 포함, 맞닿은 두 줄 이름표는 뺌), 이름표가 작은 점을 덮음, 상자·글이 그림 틀에 걸려 잘림
+function figs(s,over){s.querySelectorAll('svg').forEach(function(g){if(g.parentElement.closest('svg')||!shown(g))return;var G=g.getBoundingClientRect();if(!G.width)return;
+ var T=[].slice.call(g.querySelectorAll('text')).filter(function(t){return !t.closest('defs,symbol,marker,pattern,clipPath,mask')&&t.textContent.trim()&&shown(t)}).map(function(t){return {t:t.textContent.replace(/\s+/g,' ').trim().slice(0,20),r:t.getBoundingClientRect()}}).filter(function(x){return x.r.width>1&&x.r.height>1});
+ for(var i=0;i<T.length;i++)for(var j=i+1;j<T.length;j++){var a=T[i].r,b=T[j].r,c=cut(a,b),mh=Math.min(a.height,b.height),mw=Math.min(a.width,b.width);
+  if((c[0]>-2&&c[1]>0.3*mh)||(c[1]>-2&&c[0]>0.3*mw&&c[1]>0.3*mh))over.push({what:'overlap',tag:'svg',text:T[i].t+' / '+T[j].t});}
+ g.querySelectorAll('rect,circle,ellipse,text,image').forEach(function(e){if(e.closest('defs,symbol,marker,pattern,clipPath,mask')||!shown(e))return;var r=e.getBoundingClientRect();if(!r.width&&!r.height)return;var ec=getComputedStyle(e);
+  if(/^(circle|ellipse)$/i.test(e.tagName)){if(ec.fill!=='none'&&r.width<40&&r.height<40)T.forEach(function(x){var c=cut(r,x.r);if(c[0]>0&&c[1]>0&&c[0]*c[1]>0.25*r.width*r.height)over.push({what:'overlap',tag:'svg',text:x.t+' / 점'});});return;}
+  var sw=0;if(ec.stroke&&ec.stroke!=='none'){var m=e.getScreenCTM();sw=(parseFloat(ec.strokeWidth)||0)/2*(m?Math.abs(m.a):1);}
+  if(getComputedStyle(g).overflow!=='visible'&&Math.max(G.left-(r.left-sw),r.right+sw-G.right,G.top-(r.top-sw),r.bottom+sw-G.bottom)>=1.5)over.push({what:'figclip',tag:e.tagName,text:(e.textContent||'').trim().slice(0,30)});});});}
 var out=[];document.querySelectorAll('section.slide').forEach(function(s){
  var R=s.getBoundingClientRect(),spans=[],over=[];
  var w=document.createTreeWalker(s,NodeFilter.SHOW_TEXT),nd;
@@ -68,6 +79,7 @@ var out=[];document.querySelectorAll('section.slide').forEach(function(s){
   var txt=(el.innerText||'').trim(),vis=txt||el.tagName==='IMG';
   if(el!==s&&vis&&(r.left<R.left-2||r.top<R.top-2||r.right>R.right+2||r.bottom>R.bottom+2)&&!el.children.length)over.push({what:'out',tag:el.tagName,text:txt.slice(0,30)});
   if(vis&&(cs.overflowY!=='visible'||cs.overflow!=='visible')&&el.clientHeight>0&&el.scrollHeight>el.clientHeight+3)over.push({what:'clip',tag:el.tagName,text:txt.slice(0,30)});});
+ figs(s,over);
  out.push({w:R.width,h:R.height,spans:spans,over:over,tables:tables});});
 var pre=document.createElement('pre');pre.id='__gate';pre.textContent=JSON.stringify(out);document.body.appendChild(pre);})();</script>
 """
@@ -196,6 +208,10 @@ def judge(slides, frame):
         for o in s.get("over", []):
             if o["what"] == "out":
                 probs.append((1, n, f"G6 장 밖으로 넘침: {o['tag']} 「{o['text']}」"))
+            elif o["what"] == "overlap":
+                probs.append((1, n, f"G6 그림 안 글이 겹침: 「{o['text']}」 — 이름표·축 이름을 비켜 놓거나 그림을 넓힘"))
+            elif o["what"] == "figclip":
+                probs.append((1, n, f"G6 그림 틀에 걸려 잘림: {o['tag']} 「{o['text']}」 — 안쪽으로 들이거나 viewBox 를 넓힘"))
             else:
                 probs.append((1, n, f"G6 글이 칸에서 잘림: {o['tag']} 「{o['text']}」"))
     tab = [n for n, s in enumerate(slides, 1) if s.get("tables")]
