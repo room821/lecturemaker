@@ -6,7 +6,7 @@
 
 gate.json: floor.json 과 같은 칸(pages·media·figures_out·errata) + "style": "style_profile.json"(본보기가 있을 때)
 차례:
-  G0 범위: gate.json scope(계획표의 다룰 범위)의 수업·읽기 주제가 장 글에 정말 있는지, 뺀 주제는 요청·받은 자료가 뺀 것인지,
+  G0 요청·범위: gate.json asked(요청이 정한 것마다 드러난 장), scope(계획표의 다룰 범위)의 수업·읽기 주제가 장 글에 정말 있는지, 뺀 주제는 요청·받은 자료가 뺀 것인지,
       내용 자료 없이 짰으면 주제가 8개 이상인지
   G1~G4 바닥(floor_check): 교재 그림 다 넣기·그림 속 말·교과서 숫자 대조·교재 오기·형식
   G5 본보기 닮음: 본보기 틀(style_profile 의 frame)과 대 봄 — 쪽 번호·머리줄 자리, 가장 작은 글자, 장당 글자
@@ -272,6 +272,31 @@ def scope_check(cfg, slides):
     return probs
 
 
+def asked_check(cfg, slides):
+    """G0 요청: 요청이 정한 것(수업 꼴·대상·시간·언어·장 수 …)마다 그것이 드러난 장을 대 본다 → [(코드, 장, 말)], 알림 줄.
+    asked = {"text": "요청 원문", "sets": [{"what": "요청이 정한 것", "slides": [장 번호], "keys"?: [화면에 쓴 말]}]}
+    스킬의 기본 장 차례는 요청이 정하지 않은 곳에만 — 요청이 정한 것을 장 몇 개에 끼워 넣고 끝내지 않게 장 수를 보여 준다."""
+    a = cfg.get("asked")
+    if not isinstance(a, dict) or not str(a.get("text", "")).strip() or not isinstance(a.get("sets"), list) or not a["sets"]:
+        return [(1, None, "G0 요청 없음: 요청이 정한 것을 asked 에 — "
+                          '{"text": "요청 원문", "sets": [{"what": "요청이 정한 것(주제·시간·대상·수업 꼴…)", "slides": [그것이 드러난 장], "keys": [화면에 쓴 말]}]} '
+                          "(요청 한 줄에서 정한 것을 다 적고, 기본 장 차례는 요청이 정하지 않은 곳에만)")], None
+    n = len(slides)
+    text = [_flat(" ".join(x["t"] for x in s["spans"])) for s in slides]
+    probs, parts = [], []
+    for it in a["sets"]:
+        what = str(it.get("what", "?")).strip() or "?"
+        nums = [x for x in it.get("slides") or [] if isinstance(x, int) and 1 <= x <= n]
+        if not nums:
+            probs.append((1, None, f"G0 요청이 정한 「{what}」 가 드러난 장이 없음 — 그 장 번호를 slides 에(없으면 장을 그 꼴로 다시 짬)"))
+            continue
+        keys = [_flat(k) for k in it.get("keys") or [] if _flat(k)]
+        if keys and not any(k in text[x - 1] for x in nums for k in keys):
+            probs.append((1, nums[0], f"G0 요청이 정한 「{what}」 — 적은 장({', '.join(map(str, nums))})에 keys 가 없음"))
+        parts.append(f"{what} {len(nums)}/{n}장")
+    return probs, ("[요청] " + " · ".join(parts) + " — 요청이 덱 전체의 꼴을 정했으면 장 대부분이 그 꼴이어야 해요") if parts else None
+
+
 def deck_scope(deck_path):
     """빌더 길: deck.json 의 scope 를 게이트 꼴로 — slides 가 다 읽기용(after)이면 읽기, 아니면 수업, out 이면 뺌."""
     try:
@@ -291,7 +316,10 @@ def deck_scope(deck_path):
             tops.append({"topic": it.get("topic"), "where": "읽기" if after else "수업", "slides": nums})
         else:
             tops.append({"topic": it.get("topic"), "where": "뺌", "why": it.get("out"), "by": it.get("by")})
-    return {"from": deck.get("scope_from") or ("자료" if deck.get("pages") else "통념"), "topics": tops}
+    out = {"from": deck.get("scope_from") or ("자료" if deck.get("pages") else "통념"), "topics": tops}
+    if isinstance(deck.get("asked"), dict):
+        out["asked"] = deck["asked"]
+    return out
 
 
 def draft_sha(draft):
@@ -382,7 +410,13 @@ def main():
         finish(3)
     if "scope" not in cfg and draft.endswith(".json"):
         cfg["scope"] = deck_scope(draft)
-    probs = scope_check(cfg, m) + judge(m, frame)
+        if isinstance(cfg["scope"], dict) and "asked" in cfg["scope"] and "asked" not in cfg:
+            cfg["asked"] = cfg["scope"].pop("asked")
+    ask_probs, ask_line = asked_check(cfg, m)
+    if ask_line:
+        print(ask_line)
+    probs = ask_probs + scope_check(cfg, m) + judge(m, frame)
+    report["gates"]["asked"] = cfg.get("asked")
     report["gates"]["scope"] = cfg.get("scope")
     report["gates"]["G5G6"] = [{"code": c, "slide": n, "msg": msg} for c, n, msg in probs]
     for c, n, msg in probs:

@@ -179,7 +179,8 @@ class EndToEnd(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.mkdtemp()
         self.work = os.path.join(self.tmp, "work")
-        json.dump({"pages": None, "scope": {"from": "자료", "topics": []}}, open(os.path.join(self.tmp, "gate.json"), "w"))
+        json.dump({"pages": None, "scope": {"from": "자료", "topics": []},
+                   "asked": {"text": "요청", "sets": [{"what": "주제", "slides": [1]}]}}, open(os.path.join(self.tmp, "gate.json"), "w"))
 
     def tearDown(self):
         shutil.rmtree(self.tmp)
@@ -351,6 +352,33 @@ class Scope(unittest.TestCase):
         out = self.codes({"from": "통념", "topics": topics(8) + [{"topic": "x", "where": "나중"}]},
                          [text_slide(*[f"주제{i}" for i in range(8)], "x")])
         self.assertTrue(any(c == 1 and "where" in m for c, m in out))
+
+
+class Asked(unittest.TestCase):
+    """G0 요청: 요청이 정한 것마다 그것이 드러난 장을 적게 하고, 장 수를 [요청] 줄로 보여 준다."""
+
+    def run_(self, asked, slides):
+        probs, line = gate.asked_check({"asked": asked} if asked is not None else {}, slides)
+        return [m for c, _, m in probs if c == 1], line
+
+    def test_missing_asked_blocks(self):
+        errs, _ = self.run_(None, [text_slide("x")])
+        self.assertTrue(any("요청 없음" in m for m in errs))
+        errs, _ = self.run_({"text": "요청", "sets": []}, [text_slide("x")])
+        self.assertTrue(any("요청 없음" in m for m in errs))
+
+    def test_set_without_slides_blocks(self):
+        errs, _ = self.run_({"text": "요청", "sets": [{"what": "수업 꼴", "slides": []}, {"what": "주제", "slides": [9]}]},
+                            [text_slide("x"), text_slide("y")])
+        self.assertEqual(len(errs), 2)
+
+    def test_keys_must_be_on_listed_slides(self):
+        sl = [text_slide("개념"), text_slide("항공 산업 분석")]
+        errs, _ = self.run_({"text": "요청", "sets": [{"what": "꼴", "slides": [1], "keys": ["산업분석"]}]}, sl)
+        self.assertTrue(errs)
+        errs, line = self.run_({"text": "요청", "sets": [{"what": "꼴", "slides": [2], "keys": ["산업 분석"]}]}, sl)
+        self.assertEqual(errs, [])
+        self.assertIn("꼴 1/2장", line)
 
 
 class DeckScope(unittest.TestCase):
