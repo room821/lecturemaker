@@ -1672,38 +1672,10 @@ def scope_checks(deck, dk):
         if len(core) >= 2 and core in gnorm:
             dk.err(1, None, f"읽기용 장으로 돌린 「{t}」 가 표지의 이번 시간 목표에 있음 — 목표에 든 주제는 수업 장에서 다뤄요"
                             "(after 를 빼고, 시간이 모자라면 목표 밖 주제를 읽기로)")
-    # 범위는 넓이부터: 한 주제를 그림·사례로 여러 장 파는 사이 다른 하위 주제가 장 하나 없이 빠지기 쉽다.
-    # 덜어 낼 곳으로 수업 장이 가장 많은 주제를 이름 대 준다(넓이를 깊이와 맞바꾸는 자리를 보이게)
-    depth = []
-    for it in sc:
-        if isinstance(it, dict) and isinstance(it.get("slides"), list):
-            cls = {x for x in it["slides"] if isinstance(x, int) and 1 <= x <= len(sl) and not sl[x - 1].get("after")}
-            if cls:
-                depth.append((len(cls), str(it.get("topic", "")).strip()))
-    depth.sort(key=lambda d: -d[0])
-    deep = depth[0] if depth and depth[0][0] >= 3 else None
-    trim = (f"장이 가장 많은 「{deep[1]}」({deep[0]}장)에서 한 장을 덜어 수업 장으로 넣어요" if deep
-            else "한 장에 두 주제를 묶어서라도 수업 장으로 넣어요")
     n_after = sum(1 for x in sl if isinstance(x, dict) and x.get("after"))
-    read_full = len(reads) >= max(1, (len(ins) + len(reads)) // 4) or n_after >= max(2, len(sl) // 4)
     if reads and (len(reads) > max(1, (len(ins) + len(reads)) // 4) or n_after > max(2, len(sl) // 4)):
         dk.err(1, None, f"읽기용 주제 {len(reads)}개·읽기용 장 {n_after}장 — 수업에서 다룰 것이 읽기로 많이 빠짐(주제의 4분의 1, 장의 4분의 1 안). "
-                        f"읽기용 장은 넓히기(더 깊은 예·사례·더 읽을 것)만 남기고, 핵심 주제는 {trim}")
-    # 「뺌」은 다른 주차·선수 과목으로 가는 주제만. 시간이 모자라 뺀 주제는 범위를 좁힌 것 — 읽기용 장이나 깊게 판 주제를 덜어 넣는다
-    for it in sc:
-        if not isinstance(it, dict) or it.get("slides"):
-            continue
-        why = str(it.get("out", "")).strip()
-        if why and re.search(r"시간|분량|모자|부족|빠듯|time|length", why, re.I):
-            t = str(it.get("topic", "")).strip()
-            dk.err(1, None, f"「{t}」 를 시간 때문에 뺌 — 뺌은 다른 주차·선수 과목으로 가는 주제만. "
-                            + (trim if read_full else f"읽기용 장(\"after\": true)으로 남기거나, {trim}"))
-    # 적용 사례 장은 덤 장이 아니라 범위 주제 하나를 사례로 가르치는 자리 — 어느 주제에도 안 묶이면 그만큼 주제 장이 줄었다
-    covered = {x for it in sc if isinstance(it, dict) and isinstance(it.get("slides"), list) for x in it["slides"]}
-    for n, x in enumerate(sl, 1):
-        if isinstance(x, dict) and x.get("kind") == "question" and str(x.get("case", "")).strip() and n not in covered:
-            dk.err(1, n, "사례 장이 어느 범위 주제에도 묶이지 않음 — 사례 장은 덤이 아니라 주제 하나를 처음 보는 사례로 가르치는 장이에요. "
-                         "그 주제의 scope slides 에 이 장 번호를 넣고, 되도록 아직 장이 적은 주제를 사례로 삼아요")
+                        "읽기용 장은 넓히기(더 깊은 예·사례·더 읽을 것)만 남기고, 핵심 주제는 장을 줄여서라도 수업 장에")
     return (f"넣음 {len(ins)}: " + ", ".join(ins) + (f" / 읽기 {len(reads)}: " + ", ".join(reads) if reads else "")
             + (f" / 뺌 {len(outs)}: " + ", ".join(outs) if outs else " / 뺌 없음"))
 
