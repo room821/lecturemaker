@@ -715,8 +715,17 @@ class Scope(unittest.TestCase):
         self.assertEqual(code, 0, out)
         line = [l for l in out.splitlines() if l.startswith("[범위]")]
         self.assertTrue(line, out)
-        self.assertIn("뺌 2", line[0])
+        self.assertIn("/ 뺌 없음", line[0])
         self.assertIn("PFK-1 의 알로스테릭 조절(4·6장)", line[0])
+
+    def test_drop_needs_request_or_material(self):
+        """강의계획서를 못 본 채 「다음 주차에서」로 빼면 막고, 교수가 말했거나 받은 자료가 정했으면 통과."""
+        out, _, code = build(lambda d: d["scope"].append({"topic": "호르몬 조절", "out": "9주차에서"}))
+        self.assertEqual(code, 1)
+        self.assertIn("「호르몬 조절」 를 뺀 근거", out)
+        out, _, code = build(lambda d: d["scope"].append({"topic": "호르몬 조절", "out": "「호르몬은 빼 줘」", "by": "요청"}))
+        self.assertEqual(code, 0, out)
+        self.assertIn("뺌 1: 호르몬 조절", out)
 
     def test_missing_scope_blocks(self):
         out, _, code = build(lambda d: d.pop("scope"))
@@ -1216,7 +1225,7 @@ class WantedFigures(unittest.TestCase):
 
 
 class AfterClassReading(unittest.TestCase):
-    """읽기용 장(after)은 넓히기만 — 표지 목표에 든 주제를 읽기로 돌리거나, 읽기로 빠진 것이 많으면 막는다."""
+    """읽기용 장(after): 표지 목표에 든 주제를 읽기로 돌리면 막고, 몇 장이 읽기로 가는지는 막지 않는다."""
 
     def test_extension_topic_after_is_fine(self):
         def edit(deck):
@@ -1234,13 +1243,14 @@ class AfterClassReading(unittest.TestCase):
         self.assertEqual(code, 1)
         self.assertIn("목표에 있음", out)
 
-    def test_too_much_after_blocks(self):
+    def test_many_after_is_left_to_professor(self):
+        """시간 밖 주제를 읽기로 얼마나 보낼지는 세지 않는다 — 줄일지는 교수가 정함."""
         def edit(deck):
             for i in (8, 9, 10):
                 deck["slides"][i]["after"] = True
         out, _, code = build(edit)
-        self.assertEqual(code, 1)
-        self.assertIn("읽기로 많이 빠짐", out)
+        self.assertNotIn("읽기로 많이 빠짐", out)
+        self.assertIn("읽기 ", out)
 
 
 class ApplyCase(unittest.TestCase):

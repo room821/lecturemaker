@@ -6,7 +6,7 @@
 
 gate.json: floor.json 과 같은 칸(pages·media·figures_out·errata) + "style": "style_profile.json"(본보기가 있을 때)
 차례:
-  G0 범위: gate.json scope(계획표의 다룰 범위)의 수업·읽기 주제가 장 글에 정말 있는지, 뺀 주제는 까닭이 있고 시간 탓이 아닌지,
+  G0 범위: gate.json scope(계획표의 다룰 범위)의 수업·읽기 주제가 장 글에 정말 있는지, 뺀 주제는 요청·받은 자료가 뺀 것인지,
       내용 자료 없이 짰으면 주제가 8개 이상인지
   G1~G4 바닥(floor_check): 교재 그림 다 넣기·그림 속 말·교과서 숫자 대조·교재 오기·형식
   G5 본보기 닮음: 본보기 틀(style_profile 의 frame)과 대 봄 — 쪽 번호·머리줄 자리, 가장 작은 글자, 장당 글자
@@ -230,7 +230,6 @@ def judge(slides, frame):
 
 MIN_TOPICS = 8               # [통념] 내용 자료 없이 짤 때 표준 교과서 그 절의 하위 주제 수 하한
 SCOPE_WHERE = ("수업", "읽기", "뺌")
-TIME_WHY = re.compile(r"시간|분량|모자|부족|50\s*분|75\s*분")
 
 
 def _flat(t):
@@ -239,11 +238,11 @@ def _flat(t):
 
 def scope_check(cfg, slides):
     """G0 범위: gate.json scope 의 주제를 장 글과 대 본다 → [(코드, 장, 말)].
-    scope = {"from": "자료"|"통념", "topics": [{"topic", "keys"?, "where": 수업|읽기|뺌, "why"?}]}"""
+    scope = {"from": "자료"|"통념", "topics": [{"topic", "keys"?, "where": 수업|읽기|뺌, "why"?, "by"?: 요청|자료}]}"""
     sc = cfg.get("scope")
     if not isinstance(sc, dict) or not isinstance(sc.get("topics"), list):
         return [(1, None, "G0 범위 없음: 계획표의 다룰 범위를 gate.json 의 scope 에 — "
-                          '{"from": "자료|통념", "topics": [{"topic": …, "keys": [화면에 나올 말], "where": "수업|읽기|뺌", "why": …}]}')]
+                          '{"from": "자료|통념", "topics": [{"topic": …, "keys": [화면에 나올 말], "where": "수업|읽기|뺌", "why": …, "by": "요청|자료"}]}')]
     tops = sc["topics"]
     probs = []
     if sc.get("from") != "자료" and len(tops) < MIN_TOPICS:
@@ -257,11 +256,9 @@ def scope_check(cfg, slides):
             probs.append((1, None, f"G0 「{name}」 where 가 「{where}」 — 수업·읽기·뺌 중 하나"))
             continue
         if where == "뺌":
-            why = (t.get("why") or "").strip()
-            if not why:
-                probs.append((1, None, f"G0 「{name}」 뺀 까닭이 없음 — 다음 주차·선수 과목·범위 밖 중 무엇인지"))
-            elif TIME_WHY.search(why):
-                probs.append((1, None, f"G0 「{name}」 시간 때문에 빼지 않음 — 읽기 장으로(학생이 수업 뒤 넘겨 보는 장)"))
+            if t.get("by") not in ("요청", "자료") or not (t.get("why") or "").strip():
+                probs.append((1, None, f"G0 「{name}」 를 뺀 근거가 요청·받은 자료에 없음 — by(요청|자료)와 why(그 말·쪽). "
+                                       "강의계획서를 못 봤으면 「다음 주차」를 짐작하지 않고 장으로 넣음(시간 밖이면 읽기 장), 뺄지는 교수에게 물음"))
             continue
         if not t.get("keys") and t.get("slides"):
             continue  # 빌더 길: deck.json scope 의 장 번호는 빌더가 이미 대 봄
@@ -293,7 +290,7 @@ def deck_scope(deck_path):
             after = all(isinstance(sl[x - 1], dict) and sl[x - 1].get("after") for x in nums)
             tops.append({"topic": it.get("topic"), "where": "읽기" if after else "수업", "slides": nums})
         else:
-            tops.append({"topic": it.get("topic"), "where": "뺌", "why": it.get("out")})
+            tops.append({"topic": it.get("topic"), "where": "뺌", "why": it.get("out"), "by": it.get("by")})
     return {"from": deck.get("scope_from") or ("자료" if deck.get("pages") else "통념"), "topics": tops}
 
 

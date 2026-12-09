@@ -619,7 +619,7 @@ class Deck:
             self.err(1, n, f"kind 「{kind}」 없음 — {', '.join(sorted(ALL_KINDS))} 중 하나")
             return ""
         if not str(s.get("say", "")).strip():
-            self.err(0, n, "발표자 노트(say) 없음 — 시간(「12–16분」)·교재 쪽·발문")
+            self.err(0, n, "발표자 노트(say) 없음 — 교재 쪽·발문(요청에 수업 시간이 있으면 「12–16분」)")
         self.need_body(s, kind)
         self.tex_check(s)
         self.fits = []
@@ -1628,13 +1628,15 @@ def scope_checks(deck, dk):
     """다룰 범위(deck.scope)를 장 번호와 대조하고, 넣음·뺌을 한 줄로 돌려준다.
     하위 주제 후보를 늘어놓지 않고 장 계획부터 짜면 교과서 그 절의 하위 주제 몇 개가 후보에도 오르지 않는다.
     개수는 세지 않는다 — 후보를 적는 자리만 있으면 표준 교과서 절과 대 보게 된다.
-    후보를 적어도 수업 시간에 맞춰 장을 줄이면 하위 주제를 「시간」으로 뺀다.
-    덱은 학생이 수업 뒤 넘겨 보는 자료이기도 해서, 시간이 모자란 주제는 읽기용 장(after)으로 남기고 「읽기」로 따로 보여 준다."""
+    빼는 것(out)은 교수의 요청이나 받은 자료(강의계획서·교재 범위)가 정했을 때만이다(by: 요청·자료) —
+    강의계획서를 못 본 채 「다음 주차에서」를 짐작하면 요청에 없던 범위를 스킬이 정하게 된다.
+    덱은 학생이 수업 뒤 넘겨 보는 자료이기도 해서, 시간 안에 못 다루는 주제는 읽기용 장(after)으로 남기고 「읽기」로 따로 보여 준다
+    — 얼마나 읽기로 갈지는 세지 않는다(줄일지는 교수가 정함)."""
     sl = deck.get("slides", [])
     if len(sl) < 6:
         return None
     sc = deck.get("scope")
-    how = ('[{"topic": "하위 주제", "slides": [장 번호]}, {"topic": "하위 주제", "out": "뺀 까닭(다음 주차·선수 과목)"}] — '
+    how = ('[{"topic": "하위 주제", "slides": [장 번호]}, {"topic": "하위 주제", "out": "뺀 까닭", "by": "요청|자료"}] — 요청·자료가 빼라고 하지 않은 주제는 빼지 않고, '
            '수업 시간이 모자라 못 다루는 주제는 빼지 말고 읽기용 장(장에 "after": true)으로 넣어요')
     if not isinstance(sc, list) or not sc:
         dk.err(1, None, "deck.scope(다룰 범위)가 없음 — 장을 짜기 전에 이 시간 주제를 표준 교과서 그 절이 보통 다루는 하위 주제로 늘어놓고 "
@@ -1654,6 +1656,9 @@ def scope_checks(deck, dk):
             # 장이 모두 읽기용(after)이면 수업에선 안 다루고 학생 자료에만 남은 주제
             (reads if all(sl[x - 1].get("after") for x in nums) else ins).append(f"{t}({'·'.join(map(str, nums))}장)")
         elif str(it.get("out", "")).strip():
+            if it.get("by") not in ("요청", "자료"):
+                dk.err(1, None, f"scope 「{t}」 를 뺀 근거가 요청·받은 자료에 없음(by: 요청|자료) — 강의계획서를 못 봤으면 「다음 주차」를 짐작하지 않아요. "
+                                "장으로 넣고(시간 밖이면 읽기용 장 after), 뺄지는 교수에게 돌려줄 말에서 묻기")
             outs.append(f"{t}({str(it['out']).strip()})")
         else:
             dk.err(1, None, f"scope 「{t}」 에 slides(넣은 장)도 out(뺀 까닭)도 없음")
@@ -1672,10 +1677,6 @@ def scope_checks(deck, dk):
         if len(core) >= 2 and core in gnorm:
             dk.err(1, None, f"읽기용 장으로 돌린 「{t}」 가 표지의 이번 시간 목표에 있음 — 목표에 든 주제는 수업 장에서 다뤄요"
                             "(after 를 빼고, 시간이 모자라면 목표 밖 주제를 읽기로)")
-    n_after = sum(1 for x in sl if isinstance(x, dict) and x.get("after"))
-    if reads and (len(reads) > max(1, (len(ins) + len(reads)) // 4) or n_after > max(2, len(sl) // 4)):
-        dk.err(1, None, f"읽기용 주제 {len(reads)}개·읽기용 장 {n_after}장 — 수업에서 다룰 것이 읽기로 많이 빠짐(주제의 4분의 1, 장의 4분의 1 안). "
-                        "읽기용 장은 넓히기(더 깊은 예·사례·더 읽을 것)만 남기고, 핵심 주제는 장을 줄여서라도 수업 장에")
     return (f"넣음 {len(ins)}: " + ", ".join(ins) + (f" / 읽기 {len(reads)}: " + ", ".join(reads) if reads else "")
             + (f" / 뺌 {len(outs)}: " + ", ".join(outs) if outs else " / 뺌 없음"))
 
@@ -2273,7 +2274,7 @@ def main():
     deck_checks(deck, dk, prof)
     scope_line = scope_checks(deck, dk)
     if scope_line:
-        print(f"[범위] {scope_line} — 이 줄을 수업 계획표의 다룰 범위로 교수에게 보여 줘요. 표준 교과서 그 절에 있는데 여기 없는 하위 주제가 떠오르면 넣거나(시간이 모자라면 읽기용 장 after) 뺌 까닭을 적고 다시 찍어요")
+        print(f"[범위] {scope_line} — 이 줄을 수업 계획표의 다룰 범위로 교수에게 보여 줘요. 표준 교과서 그 절에 있는데 여기 없는 하위 주제가 떠오르면 넣고(시간 밖이면 읽기용 장 after) 다시 찍어요 — 빼는 것은 요청·받은 자료가 정했을 때만")
     wanted_checks(deck, dk)
     reason_checks(deck, dk, base)
     media_line = media_checks(deck, dk)

@@ -337,15 +337,15 @@ class Scope(unittest.TestCase):
         slides = [text_slide(*[f"주제{i}" for i in range(8)]), text_slide("한 백겸의 역사 지리")]
         self.assertEqual([m for c, m in self.codes(sc, slides) if c == 1], [])
 
-    def test_dropped_needs_reason_and_not_time(self):
+    def test_drop_needs_request_or_material(self):
         base = topics(8)
         slides = [text_slide(*[f"주제{i}" for i in range(8)])]
-        no_why = self.codes({"from": "통념", "topics": base + [{"topic": "추론", "where": "뺌"}]}, slides)
-        self.assertTrue(any(c == 1 and "추론" in m for c, m in no_why))
-        time_why = self.codes({"from": "통념", "topics": base + [{"topic": "추론", "where": "뺌", "why": "50분에 시간이 모자람"}]}, slides)
-        self.assertTrue(any(c == 1 and "읽기" in m for c, m in time_why))
-        ok = self.codes({"from": "통념", "topics": base + [{"topic": "추론", "where": "뺌", "why": "다음 주차"}]}, slides)
-        self.assertEqual([m for c, m in ok if c == 1], [])
+        guessed = self.codes({"from": "통념", "topics": base + [{"topic": "추론", "where": "뺌", "why": "다음 주차"}]}, slides)
+        self.assertTrue(any(c == 1 and "추론" in m and "근거" in m for c, m in guessed))      # 짐작한 「다음 주차」
+        asked = self.codes({"from": "통념", "topics": base + [{"topic": "추론", "where": "뺌", "why": "「추론은 빼 줘」", "by": "요청"}]}, slides)
+        self.assertEqual([m for c, m in asked if c == 1], [])
+        syllabus = self.codes({"from": "통념", "topics": base + [{"topic": "추론", "where": "뺌", "why": "강의계획서 11주차", "by": "자료"}]}, slides)
+        self.assertEqual([m for c, m in syllabus if c == 1], [])
 
     def test_bad_where(self):
         out = self.codes({"from": "통념", "topics": topics(8) + [{"topic": "x", "where": "나중"}]},
@@ -361,14 +361,14 @@ class DeckScope(unittest.TestCase):
         try:
             p = os.path.join(tmp, "deck.json")
             deck = {"slides": [{}, {}, {"after": True}],
-                    "scope": [{"topic": "가", "slides": [1]}, {"topic": "나", "slides": [3]}, {"topic": "다", "out": "시간이 모자람"}]}
+                    "scope": [{"topic": "가", "slides": [1]}, {"topic": "나", "slides": [3]}, {"topic": "다", "out": "다음 주차에서"}]}
             json.dump(deck, open(p, "w", encoding="utf-8"), ensure_ascii=False)
             sc = gate.deck_scope(p)
             self.assertEqual(sc["from"], "통념")
             self.assertEqual([t["where"] for t in sc["topics"]], ["수업", "읽기", "뺌"])
             msgs = [m for c, _, m in gate.scope_check({"scope": sc}, [text_slide("x")]) if c == 1]
             self.assertTrue(any("주제 3개" in m for m in msgs))          # 자료 없이 3개뿐
-            self.assertTrue(any("「다」 시간" in m for m in msgs))        # 시간 탓으로 뺌
+            self.assertTrue(any("「다」 를 뺀 근거" in m for m in msgs))   # 요청·자료 근거 없이 뺌
             self.assertFalse(any("장에 없음" in m for m in msgs))         # 장 번호는 빌더가 대 봄
         finally:
             shutil.rmtree(tmp)
