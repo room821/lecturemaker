@@ -1,0 +1,286 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<!-- 재료: 없음 — 파면은 스넬 법칙 식으로 정해져 코드로 그림 -->
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>빛의 굴절</title>
+<style>
+  :root {
+    --bg: #fbfaf7; --ink: #1d232b; --muted: #59616b; --line: #d9d6cf;
+    --air: #f4f2ec; --water: #dcebf3; --water-edge: #8fb4c8;
+    --beam: rgba(240, 178, 60, 0.20); --front: #b9771a; --ray: #1d232b;
+    --normal: #8a9099; --handle: #b9771a; --handle-ring: #fbfaf7;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #15181c; --ink: #e8e6e1; --muted: #a3a8ae; --line: #33383e;
+      --air: #1b1f24; --water: #17303d; --water-edge: #3f6f88;
+      --beam: rgba(240, 178, 60, 0.18); --front: #e8a94a; --ray: #e8e6e1;
+      --normal: #7b828a; --handle: #e8a94a; --handle-ring: #15181c;
+    }
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: var(--bg); color: var(--ink); }
+  body { font-family: "Pretendard", -apple-system, "Apple SD Gothic Neo", "Noto Sans KR", sans-serif; }
+  main { max-width: 980px; margin: 0 auto; padding: 28px 24px 36px; }
+  h1 { font-size: 26px; margin: 0 0 6px; letter-spacing: -0.01em; }
+  .lead { margin: 0 0 18px; color: var(--muted); font-size: 15px; }
+  .stage { position: relative; width: 100%; aspect-ratio: 16 / 9; border-radius: 10px; overflow: hidden; touch-action: none; }
+  .stage svg { display: block; width: 100%; height: 100%; }
+  .control { display: flex; align-items: center; gap: 14px; padding: 14px 4px 0; }
+  .control label { font-weight: 600; font-size: 15px; white-space: nowrap; }
+  .control input[type=range] { flex: 1; min-width: 0; accent-color: var(--front); }
+  .control output { font-variant-numeric: tabular-nums; font-size: 15px; min-width: 3.2em; text-align: right; }
+  .pause { border: 1px solid var(--line); background: transparent; color: var(--ink); border-radius: 8px; width: 36px; height: 32px; cursor: pointer; display: grid; place-items: center; }
+  .pause svg { width: 14px; height: 14px; fill: currentColor; }
+  details { margin-top: 14px; border-top: 1px solid var(--line); padding-top: 10px; }
+  summary { cursor: pointer; color: var(--muted); font-size: 14px; }
+  .more { display: flex; align-items: center; gap: 10px; padding: 10px 0 2px; font-size: 14px; }
+  .more select { font: inherit; padding: 4px 8px; border-radius: 6px; border: 1px solid var(--line); background: var(--bg); color: var(--ink); }
+  .source { margin-top: 18px; font-size: 12px; color: var(--muted); }
+  @media (max-width: 600px) {
+    main { padding: 18px 16px 28px; }
+    h1 { font-size: 22px; }
+    .stage { aspect-ratio: 4 / 5; }
+  }
+</style>
+</head>
+<body>
+<main>
+  <h1>빛의 굴절</h1>
+  <p class="lead">광원을 끌거나 입사각을 바꾸며 물속 빛의 방향과 물결 간격을 보세요.</p>
+
+  <div class="stage" id="stage"><svg id="svg" role="img" aria-label="공기에서 물로 들어가는 빛의 파면 그림"></svg></div>
+
+  <div class="control">
+    <label for="angle">입사각</label>
+    <input id="angle" type="range" min="0" max="80" step="1" value="45">
+    <output id="angleOut" for="angle">45°</output>
+    <button class="pause" id="pause" type="button" aria-label="멈춤"><svg viewBox="0 0 14 14" aria-hidden="true"><rect x="2" y="1" width="3.5" height="12"/><rect x="8.5" y="1" width="3.5" height="12"/></svg></button>
+  </div>
+
+  <details>
+    <summary>더 보기</summary>
+    <div class="more">
+      <label for="medium">아래 물질</label>
+      <select id="medium">
+        <option value="1.33" data-name="물">물 (굴절률 1.33)</option>
+        <option value="1.50" data-name="유리">유리 (굴절률 1.50)</option>
+        <option value="2.42" data-name="다이아몬드">다이아몬드 (굴절률 2.42)</option>
+      </select>
+    </div>
+  </details>
+
+  <p class="source">평면파를 코드로 그린 도식이에요. 공기의 굴절률은 1.00으로 두었어요.</p>
+</main>
+
+<script>
+(() => {
+  const NS = 'http://www.w3.org/2000/svg';
+  const stage = document.getElementById('stage');
+  const svg = document.getElementById('svg');
+  const angleIn = document.getElementById('angle');
+  const angleOut = document.getElementById('angleOut');
+  const pauseBtn = document.getElementById('pause');
+  const mediumSel = document.getElementById('medium');
+
+  const state = { theta1: 45, n2: 1.33, mediumName: '물', playing: true, phase: 0 };
+  const reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if (reduceMotion) state.playing = false;
+
+  let W = 0, H = 0;
+  const rad = (d) => d * Math.PI / 180;
+  const deg = (r) => r * 180 / Math.PI;
+
+  function el(name, attrs, parent) {
+    const e = document.createElementNS(NS, name);
+    for (const k in attrs) e.setAttribute(k, attrs[k]);
+    if (parent) parent.appendChild(e);
+    return e;
+  }
+
+  // 같은 식에서 그림과 각도가 나온다: n1 sin θ1 = n2 sin θ2, 속도 비 v2/v1 = n1/n2
+  function geometry() {
+    const t1 = rad(state.theta1);
+    const t2 = Math.asin(Math.sin(t1) / state.n2);
+    const P = { x: W * 0.5, y: H * 0.48 };
+    const d1 = { x: Math.sin(t1), y: Math.cos(t1) };
+    const p1 = { x: Math.cos(t1), y: -Math.sin(t1) };
+    const d2 = { x: Math.sin(t2), y: Math.cos(t2) };
+    const m = Math.min(W, H);
+    const beam = m * 0.30;
+    const lambda1 = m * 0.075;
+    const ratio = 1 / state.n2;
+    return { t1, t2, P, d1, p1, d2, beam, lambda1, ratio, m };
+  }
+
+  // 빔 안 한 줄(오프셋 u)의 경계 도착 거리와 그 뒤 위치
+  function pointOnRay(g, u, D) {
+    const sHit = u * Math.tan(g.t1);
+    const start = { x: g.P.x + u * g.p1.x, y: g.P.y + u * g.p1.y };
+    if (D <= sHit) return { x: start.x + D * g.d1.x, y: start.y + D * g.d1.y, inWater: false };
+    const hit = { x: start.x + sHit * g.d1.x, y: start.y + sHit * g.d1.y };
+    const s2 = (D - sHit) * g.ratio;
+    return { x: hit.x + s2 * g.d2.x, y: hit.y + s2 * g.d2.y, inWater: true };
+  }
+
+  function draw() {
+    const g = geometry();
+    const css = getComputedStyle(document.documentElement);
+    const c = (n) => css.getPropertyValue(n).trim();
+    const fs = W < 500 ? 13 : 14;
+    svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
+    svg.textContent = '';
+
+    const defs = el('defs', {}, svg);
+    const clip = el('clipPath', { id: 'clipStage' }, defs);
+    el('rect', { x: 0, y: 0, width: W, height: H }, clip);
+    const mk = el('marker', { id: 'arrow', viewBox: '0 0 10 10', refX: 8, refY: 5, markerWidth: 7, markerHeight: 7, orient: 'auto-start-reverse' }, defs);
+    el('path', { d: 'M0,0 L10,5 L0,10 z', fill: c('--ray') }, mk);
+
+    // 바탕: 공기와 물
+    el('rect', { x: 0, y: 0, width: W, height: g.P.y, fill: c('--air') }, svg);
+    el('rect', { x: 0, y: g.P.y, width: W, height: H - g.P.y, fill: c('--water') }, svg);
+    el('line', { x1: 0, y1: g.P.y, x2: W, y2: g.P.y, stroke: c('--water-edge'), 'stroke-width': 1.5 }, svg);
+
+    const layer = el('g', { 'clip-path': 'url(#clipStage)' }, svg);
+
+    // 빔 띠: 양쪽 가장자리 줄을 따라 공기 쪽과 물 쪽 모양을 만든다
+    const far = g.m * 2.2;
+    const edge = (u, D) => pointOnRay(g, u, D);
+    const ua = -g.beam / 2, ub = g.beam / 2;
+    const sA = ua * Math.tan(g.t1), sB = ub * Math.tan(g.t1);
+    const bandPts = [edge(ua, -far), edge(ua, sA), edge(ua, sA + far * 1.5), edge(ub, sB + far * 1.5), edge(ub, sB), edge(ub, -far)];
+    el('polygon', { points: bandPts.map(p => `${p.x},${p.y}`).join(' '), fill: c('--beam') }, layer);
+
+    // 파면: 같은 시각에 도착한 점을 잇는다. 경계를 먼저 지난 쪽은 느려져 줄이 꺾인다
+    const N = 28;
+    const lam = g.lambda1;
+    const base = (state.phase % 1) * lam;
+    for (let k = -40; k <= 60; k++) {
+      const D = base + k * lam;
+      let d = '';
+      let any = false;
+      for (let i = 0; i <= N; i++) {
+        const u = ua + (ub - ua) * i / N;
+        const p = pointOnRay(g, u, D);
+        d += (i === 0 ? 'M' : 'L') + p.x.toFixed(1) + ',' + p.y.toFixed(1);
+        if (p.x > -20 && p.x < W + 20 && p.y > -20 && p.y < H + 20) any = true;
+      }
+      if (any) el('path', { d, fill: 'none', stroke: c('--front'), 'stroke-width': 2, 'stroke-linejoin': 'round' }, layer);
+    }
+
+    // 법선(점선)과 가운데 광선
+    el('line', { x1: g.P.x, y1: g.P.y - g.m * 0.42, x2: g.P.x, y2: g.P.y + g.m * 0.42, stroke: c('--normal'), 'stroke-width': 1.2, 'stroke-dasharray': '5 5' }, svg);
+    const L = g.m * 0.44;
+    const src = { x: g.P.x - L * g.d1.x, y: g.P.y - L * g.d1.y };
+    const out = { x: g.P.x + L * 0.95 * g.d2.x, y: g.P.y + L * 0.95 * g.d2.y };
+    el('line', { x1: src.x, y1: src.y, x2: g.P.x, y2: g.P.y, stroke: c('--ray'), 'stroke-width': 1.6 }, svg);
+    el('line', { x1: g.P.x, y1: g.P.y, x2: out.x, y2: out.y, stroke: c('--ray'), 'stroke-width': 1.6, 'marker-end': 'url(#arrow)' }, svg);
+
+    // 각도 호와 이름: 공기 쪽은 법선 위, 물 쪽은 법선 아래
+    const r1 = g.m * 0.15, r2 = g.m * 0.19;
+    if (state.theta1 >= 3) {
+      const a1 = { x: g.P.x - r1 * Math.sin(g.t1), y: g.P.y - r1 * Math.cos(g.t1) };
+      el('path', { d: `M${g.P.x},${g.P.y - r1} A${r1},${r1} 0 0 0 ${a1.x},${a1.y}`, fill: 'none', stroke: c('--ray'), 'stroke-width': 1.2 }, svg);
+      const a2 = { x: g.P.x + r2 * Math.sin(g.t2), y: g.P.y + r2 * Math.cos(g.t2) };
+      el('path', { d: `M${g.P.x},${g.P.y + r2} A${r2},${r2} 0 0 0 ${a2.x},${a2.y}`, fill: 'none', stroke: c('--ray'), 'stroke-width': 1.2 }, svg);
+    }
+    // 이름표는 바탕색 조각 위에 올려, 파면 선이 글 위로 지나가지 않게 한다
+    const lab = (x, y, text, anchor, weight, chip) => {
+      const grp = el('g', {}, svg);
+      const bg = el('rect', { rx: 5, fill: chip || c('--bg') }, grp);
+      const t = el('text', { x, y, 'font-size': fs, 'text-anchor': anchor || 'start', fill: c('--ink'), 'font-weight': weight || 500 }, grp);
+      t.textContent = text;
+      const b = t.getBBox();
+      bg.setAttribute('x', b.x - 6); bg.setAttribute('y', b.y - 3);
+      bg.setAttribute('width', b.width + 12); bg.setAttribute('height', b.height + 6);
+      return grp;
+    };
+    const deg1 = Math.round(state.theta1);
+    const deg2 = Math.round(deg(g.t2));
+    // 이름표는 법선 반대편(광선이 없는 쪽)에 둔다
+    lab(g.P.x + 10, g.P.y - r1 - 8, `입사각 ${deg1}°`, 'start');
+    lab(g.P.x - 10, g.P.y + r2 + fs + 8, `굴절각 ${deg2}°`, 'end');
+
+    // 매질 이름: 왼쪽 모서리
+    const pad = W < 500 ? 12 : 16;
+    lab(pad, pad + fs, '공기', 'start', 700, c('--air'));
+    lab(pad, H - pad, state.mediumName, 'start', 700, c('--water'));
+
+    // 광원 손잡이(끌 수 있음)
+    el('circle', { cx: src.x, cy: src.y, r: W < 500 ? 13 : 11, fill: c('--handle'), stroke: c('--handle-ring'), 'stroke-width': 3, style: 'cursor:grab' }, svg);
+  }
+
+  function resize() {
+    const r = stage.getBoundingClientRect();
+    W = Math.max(1, Math.round(r.width));
+    H = Math.max(1, Math.round(r.height));
+    draw();
+  }
+
+  function setAngle(v) {
+    state.theta1 = Math.max(0, Math.min(80, v));
+    angleIn.value = Math.round(state.theta1);
+    angleOut.textContent = Math.round(state.theta1) + '°';
+    draw();
+  }
+
+  angleIn.addEventListener('input', () => setAngle(+angleIn.value));
+  mediumSel.addEventListener('change', () => {
+    const o = mediumSel.selectedOptions[0];
+    state.n2 = +o.value;
+    state.mediumName = o.dataset.name;
+    draw();
+  });
+
+  const pauseIcon = '<rect x="2" y="1" width="3.5" height="12"/><rect x="8.5" y="1" width="3.5" height="12"/>';
+  const playIcon = '<path d="M3 1 L12 7 L3 13 z"/>';
+  function syncPause() {
+    pauseBtn.querySelector('svg').innerHTML = state.playing ? pauseIcon : playIcon;
+    pauseBtn.setAttribute('aria-label', state.playing ? '멈춤' : '재생');
+  }
+  pauseBtn.addEventListener('click', () => { state.playing = !state.playing; syncPause(); });
+  syncPause();
+
+  // 광원 끌기: 손잡이 근처를 누르면 각도를 따라간다
+  let dragging = false;
+  function pointerAngle(ev) {
+    const r = stage.getBoundingClientRect();
+    const g = geometry();
+    const x = ev.clientX - r.left - g.P.x;
+    const y = ev.clientY - r.top - g.P.y;
+    if (y >= -4) return x <= 0 ? 80 : 0;
+    return deg(Math.atan2(-x, -y));
+  }
+  stage.addEventListener('pointerdown', (ev) => {
+    const r = stage.getBoundingClientRect();
+    const g = geometry();
+    const L = g.m * 0.44;
+    const sx = g.P.x - L * g.d1.x, sy = g.P.y - L * g.d1.y;
+    const dx = ev.clientX - r.left - sx, dy = ev.clientY - r.top - sy;
+    if (Math.hypot(dx, dy) > 34) return;
+    dragging = true;
+    stage.setPointerCapture(ev.pointerId);
+  });
+  stage.addEventListener('pointermove', (ev) => { if (dragging) setAngle(pointerAngle(ev)); });
+  const stop = () => { dragging = false; };
+  stage.addEventListener('pointerup', stop);
+  stage.addEventListener('pointercancel', stop);
+
+  let last = performance.now();
+  function tick(now) {
+    const dt = Math.min(0.05, (now - last) / 1000);
+    last = now;
+    if (state.playing) { state.phase += dt * 0.9; draw(); }
+    requestAnimationFrame(tick);
+  }
+
+  new ResizeObserver(resize).observe(stage);
+  resize();
+  requestAnimationFrame(tick);
+})();
+</script>
+</body>
+</html>

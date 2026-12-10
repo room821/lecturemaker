@@ -2,7 +2,7 @@
 set -euo pipefail
 
 REPO_DIR="$(cd "$(dirname "$0")" && pwd)"
-SKILL_NAME="lecture-simulator"
+SKILL_NAME="lecture-sim"
 
 for target in "${HOME}/.claude/skills" "${HOME}/.agents/skills"; do
   mkdir -p "$target"

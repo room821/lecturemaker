@@ -4,7 +4,7 @@
   "defaultTheme": "scientific-bright",
   "themes": {
     "scientific-bright": {
-      "label": "사이언티픽 (기본)",
+      "label": "기본",
       "bgCanvas": "#FFFFFF",
       "bgPanel": "#F8FAFC",
       "bgSubtle": "#F1F5F9",
@@ -19,7 +19,7 @@
       "missionDone": "#059669"
     },
     "textbook-warm": {
-      "label": "교과서 웜 페이퍼",
+      "label": "종이",
       "bgCanvas": "#FAF7F2",
       "bgPanel": "#F4EFE6",
       "bgSubtle": "#EAE2D5",
@@ -34,7 +34,7 @@
       "missionDone": "#15803D"
     },
     "3b1b-dark": {
-      "label": "3Blue1Brown 다크",
+      "label": "어두운 화면",
       "bgCanvas": "#0F172A",
       "bgPanel": "#162033",
       "bgSubtle": "#1E293B",
@@ -49,7 +49,7 @@
       "missionDone": "#34D399"
     },
     "ink-mono": {
-      "label": "모노크롬 인쇄",
+      "label": "흑백 인쇄",
       "bgCanvas": "#FFFFFF",
       "bgPanel": "#FAFAF9",
       "bgSubtle": "#F4F4F5",

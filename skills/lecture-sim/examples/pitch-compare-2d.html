@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<!-- 재료: 없음 — 소리 파형은 식(sin 2πft)으로 정해져 코드로 그림 -->
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>소리의 높낮이</title>
+<style>
+  :root {
+    --bg: #fbfaf7; --ink: #1d232b; --muted: #59616b; --line: #dcd8d0;
+    --panel: #f3f1ec; --window: #e4edf3; --window-edge: #6f97b0;
+    --wave: #2f5f7f; --wave-faint: #b9c6cf; --crest: #c0662b;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #15181c; --ink: #e8e6e1; --muted: #a3a8ae; --line: #33383e;
+      --panel: #1c2025; --window: #1d2e3a; --window-edge: #5f8aa4;
+      --wave: #8fbfdc; --wave-faint: #3d4a55; --crest: #e39457;
+    }
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: var(--bg); color: var(--ink); }
+  body { font-family: "Pretendard", -apple-system, "Apple SD Gothic Neo", "Noto Sans KR", sans-serif; }
+  main { max-width: 980px; margin: 0 auto; padding: 28px 24px 36px; }
+  h1 { font-size: 26px; margin: 0 0 6px; letter-spacing: -0.01em; }
+  .lead { margin: 0 0 18px; color: var(--muted); font-size: 15px; }
+  .figure { width: 100%; }
+  .figure svg { display: block; width: 100%; }
+  .source { margin-top: 16px; font-size: 12px; color: var(--muted); }
+  @media (max-width: 600px) {
+    main { padding: 18px 16px 28px; }
+    h1 { font-size: 22px; }
+  }
+</style>
+</head>
+<body>
+<main>
+  <h1>소리의 높낮이</h1>
+  <p class="lead">세 소리에서 파란 칸 안의 물결을 세어 보세요.</p>
+
+  <div class="figure" id="figure"><svg id="svg" role="img" aria-label="낮은 소리, 중간 소리, 높은 소리의 공기 압력 물결을 같은 시간 칸과 함께 나란히 그린 그림"></svg></div>
+
+  <p class="source">세 소리는 200 Hz, 400 Hz, 800 Hz의 순음을 같은 세기로 코드로 그린 도식이에요. 파란 칸은 0.01초예요.</p>
+</main>
+
+<script>
+(() => {
+  const NS = 'http://www.w3.org/2000/svg';
+  const fig = document.getElementById('figure');
+  const svg = document.getElementById('svg');
+
+  // 같은 식에서 그림이 나온다: 압력 = sin(2π f t). 칸 길이 0.01초 안의 물결 수 = f × 0.01
+  const SOUNDS = [
+    { name: '낮은 소리', f: 200 },
+    { name: '중간 소리', f: 400 },
+    { name: '높은 소리', f: 800 },
+  ];
+  const T_TOTAL = 0.02;   // 한 줄에 그리는 시간
+  const WIN = [0.005, 0.015]; // 같은 시간 칸(0.01초), 세 줄 모두 같은 자리
+
+  function el(name, attrs, parent) {
+    const e = document.createElementNS(NS, name);
+    for (const k in attrs) e.setAttribute(k, attrs[k]);
+    if (parent) parent.appendChild(e);
+    return e;
+  }
+
+  function draw() {
+    const css = getComputedStyle(document.documentElement);
+    const c = (n) => css.getPropertyValue(n).trim();
+    const W = Math.max(280, Math.round(fig.getBoundingClientRect().width));
+    const narrow = W < 560;
+    const fs = narrow ? 13 : 14;
+    const labelW = narrow ? 0 : 104;          // 넓은 화면은 이름을 왼쪽에, 폰은 줄 위에
+    const rowH = narrow ? 112 : 104;
+    const gap = narrow ? 14 : 12;
+    const top = narrow ? 8 : 26;
+    const H = top + SOUNDS.length * rowH + (SOUNDS.length - 1) * gap + 34;
+    svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
+    svg.setAttribute('height', H);
+    svg.textContent = '';
+
+    const x0 = labelW, x1 = W;
+    const tx = (t) => x0 + (t / T_TOTAL) * (x1 - x0);
+    const wx0 = tx(WIN[0]), wx1 = tx(WIN[1]);
+
+    SOUNDS.forEach((s, i) => {
+      const y = top + i * (rowH + gap);
+      const nameH = narrow ? fs + 10 : 0;
+      const py = y + nameH;
+      const ph = rowH - nameH;
+      const mid = py + ph / 2;
+      const amp = ph * 0.34;
+
+      el('rect', { x: x0, y: py, width: x1 - x0, height: ph, rx: 8, fill: c('--panel') }, svg);
+      el('rect', { x: wx0, y: py, width: wx1 - wx0, height: ph, fill: c('--window') }, svg);
+      el('line', { x1: wx0, y1: py, x2: wx0, y2: py + ph, stroke: c('--window-edge'), 'stroke-width': 1.5 }, svg);
+      el('line', { x1: wx1, y1: py, x2: wx1, y2: py + ph, stroke: c('--window-edge'), 'stroke-width': 1.5 }, svg);
+      el('line', { x1: x0 + 8, y1: mid, x2: x1 - 8, y2: mid, stroke: c('--line'), 'stroke-width': 1 }, svg);
+
+      // 칸 밖은 흐리게, 칸 안은 진하게: 같은 식을 두 구간으로 나눠 그린다
+      const path = (t0, t1) => {
+        const n = Math.max(60, Math.round((t1 - t0) / T_TOTAL * 900));
+        let d = '';
+        for (let k = 0; k <= n; k++) {
+          const t = t0 + (t1 - t0) * k / n;
+          const yy = mid - amp * Math.sin(2 * Math.PI * s.f * t);
+          d += (k ? 'L' : 'M') + tx(t).toFixed(1) + ',' + yy.toFixed(1);
+        }
+        return d;
+      };
+      el('path', { d: path(0, T_TOTAL), fill: 'none', stroke: c('--wave-faint'), 'stroke-width': 1.6 }, svg);
+      el('path', { d: path(WIN[0], WIN[1]), fill: 'none', stroke: c('--wave'), 'stroke-width': 2.4, 'stroke-linejoin': 'round' }, svg);
+
+      // 칸 안 마루마다 점: 세기 쉽게
+      const period = 1 / s.f;
+      for (let t = period / 4; t < T_TOTAL; t += period) {
+        if (t < WIN[0] || t > WIN[1]) continue;
+        el('circle', { cx: tx(t), cy: mid - amp, r: narrow ? 3.5 : 4, fill: c('--crest') }, svg);
+      }
+
+      const name = el('text', {
+        x: narrow ? x0 + 2 : 0,
+        y: narrow ? y + fs : mid + fs * 0.35,
+        'font-size': fs, 'font-weight': 700, fill: c('--ink'),
+      }, svg);
+      name.textContent = s.name;
+    });
+
+    // 시간 눈금: 칸의 길이만
+    const by = top + SOUNDS.length * rowH + (SOUNDS.length - 1) * gap + 12;
+    el('line', { x1: wx0, y1: by, x2: wx1, y2: by, stroke: c('--window-edge'), 'stroke-width': 1.5 }, svg);
+    el('line', { x1: wx0, y1: by - 5, x2: wx0, y2: by + 5, stroke: c('--window-edge'), 'stroke-width': 1.5 }, svg);
+    el('line', { x1: wx1, y1: by - 5, x2: wx1, y2: by + 5, stroke: c('--window-edge'), 'stroke-width': 1.5 }, svg);
+    const tl = el('text', { x: (wx0 + wx1) / 2, y: by + fs + 6, 'font-size': fs, 'text-anchor': 'middle', fill: c('--muted') }, svg);
+    tl.textContent = '0.01초';
+  }
+
+  new ResizeObserver(draw).observe(fig);
+  draw();
+})();
+</script>
+</body>
+</html>

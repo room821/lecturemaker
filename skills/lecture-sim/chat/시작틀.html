@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<!-- 재료: (실제로 쓴 것만. 예: 첨부 교재 그림 원본 그대로 / 옆 모식도는 코드) -->
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>개념 이름</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard-dynamic-subset.min.css">
+<style>
+  :root { --bg: #f6f7f5; --card: #ffffff; --ink: #1d232b; --muted: #555d66; --line: #d9dcd6; --accent: #1f5f8b; --warm: #c0612b; }
+  @media (prefers-color-scheme: dark) { :root { --bg: #15181c; --card: #1e2227; --ink: #e8e6e1; --muted: #a9aeb4; --line: #353a40; --accent: #7fb6dd; --warm: #e59a63; } }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: var(--bg); color: var(--ink); }
+  body { font-family: "Pretendard", -apple-system, "Apple SD Gothic Neo", sans-serif; word-break: keep-all; }
+  main { max-width: 1240px; margin: 0 auto; padding: 24px 20px 32px; }
+  h1 { font-size: 26px; margin: 0 0 6px; }
+  .lead { margin: 0 0 16px; color: var(--muted); font-size: 17px; }
+  /* 칸 배치는 예시: 장면에 맞게 바꾼다(한 칸, 나란히, 위아래 등). 폰(760px 아래)은 한 줄로 */
+  .stage { display: grid; grid-template-columns: 2fr 1fr; gap: 16px; align-items: start; }
+  @media (max-width: 760px) { .stage { grid-template-columns: 1fr; } main { padding: 16px 12px 24px; } h1 { font-size: 22px; } }
+  .panel { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 12px; }
+  .model > svg { display: block; width: 100%; }
+  .controls { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+  button { font: 600 14px "Pretendard", sans-serif; padding: 8px 14px; border-radius: 8px; border: 1px solid var(--line); background: var(--card); color: var(--ink); }
+  button[aria-pressed="true"] { background: var(--accent); color: #fff; border-color: var(--accent); }
+  input[type=range] { flex: 1 1 160px; min-width: 120px; vertical-align: middle; }   /* 남는 폭만 채운다(옆 글을 누르지 않게) */
+  /* 그림을 화면에 띄울 때: 어두운 화면에서도 흰 바탕 */
+  .photo { background: #fff; border-radius: 8px; }
+  .photo img { display: block; width: 100%; height: auto; }
+  .names { margin: 10px 0 0; padding: 0; list-style: none; font-size: 14px; line-height: 1.6; }
+  .names span { color: var(--muted); }
+</style>
+</head>
+<body>
+<main>
+  <h1>개념 이름</h1>
+  <p class="lead">학생이 답을 걸어 보는 질문이나 무엇을 보라는 해요체 한 문장.</p>
+  <!-- 아래 두 칸은 예시. 둘째 칸(그림, 3D 등)이 필요 없으면 지우고 .stage 를 한 칸으로. 3D 칸은 높이 320px 이상 -->
+  <div class="stage">
+    <section class="panel model">
+      <svg id="svg" role="img" aria-label="모식도"></svg>
+      <div class="controls" id="controls"></div>
+    </section>
+    <section class="panel ref">
+      <div class="photo"><img src="data:image/..." alt="교재 그림 원본"></div>
+      <!-- 필요하면 원래 이름 → 한국어 이름 -->
+      <ul class="names">
+        <!-- <li><span>Piston</span> → 피스톤</li> -->
+      </ul>
+    </section>
+  </div>
+</main>
+<script>
+(() => {
+  // 무대 좌표 = 화면 픽셀(viewBox를 고정하지 않는다). 그래서 폰에서도 글자가 FS px 그대로다.
+  const NS = 'http://www.w3.org/2000/svg', svg = document.getElementById('svg');
+  // 값이 NaN·undefined 면 바로 오류를 낸다. 브라우저는 그 도형만 조용히 빼먹지만, 가짜 객체로 돌려 볼 때 여기서 잡힌다.
+  const bad = (v) => v === undefined || v === null || (typeof v === 'number' && !isFinite(v)) || /NaN|undefined|Infinity/.test(String(v));
+  const el = (name, attrs, parent = svg) => {
+    const e = document.createElementNS(NS, name);
+    for (const k in attrs) { if (bad(attrs[k])) throw new Error(`${name} 의 ${k} 값이 ${attrs[k]}`); e.setAttribute(k, attrs[k]); }
+    parent.appendChild(e); return e;
+  };
+  const text = (x, y, s, o = {}) => {
+    if (bad(s)) throw new Error(`글 「${s}」`);
+    const t = el('text', { x, y, 'font-size': o.size || FS, 'text-anchor': o.anchor || 'middle', fill: o.fill || 'var(--ink)', 'font-weight': o.weight || 500 }); t.textContent = s; return t;
+  };
+  // 글 너비 어림(한글·한자 0.92em, 그 밖 0.55em, 실제보다 조금 넉넉). 브라우저 없이도 같은 값이 나온다.
+  const textW = (s, size = FS) => [...String(s)].reduce((w, c) => w + (c.charCodeAt(0) > 0x1100 ? 0.92 : 0.55), 0) * size;
+  let W = 0, H = 0, FS = 14, t0 = performance.now(), playing = true;   // 처음부터 움직인다
+
+  function draw(tSec) {
+    W = Math.round(svg.getBoundingClientRect().width);
+    FS = W < 420 ? 14 : 16;                                   // 모식도 속 글은 14px 아래로 내리지 않는다
+    H = Math.round(Math.max(300, Math.min(W * 0.62, innerHeight - 190)));  // 한 화면 안에 들어오게
+    svg.setAttribute('viewBox', `0 0 ${W} ${H}`); svg.setAttribute('height', H);
+    svg.textContent = '';
+    // 여기에 모식도를 그린다. 막힘이 깨지는 비교(둘을 나란히)가 첫 장면부터 보이게.
+    // 크기·위치는 W, H 비율로, 움직임은 식대로(tSec 이용).
+  }
+  // 첫 프레임의 now 는 t0 보다 앞설 수 있다(음수 시간 -> 배열[-1] -> 오류). 0 아래로 내리지 않는다.
+  function frame(now) { requestAnimationFrame(frame); if (playing) draw(Math.max(0, now - t0) / 1000); }
+  addEventListener('resize', () => draw(Math.max(0, performance.now() - t0) / 1000));
+  requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>

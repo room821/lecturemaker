@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+<!-- 재료: 없음(코드로 그린 구조 도식의 본), 실제 수업에서는 교재 그림을 바탕으로 쓴다 -->
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>X선관의 구조</title>
+  <!--
+    이름표 그림의 본.
+    - 바탕(.base)은 여기서는 기하로 그려지는 장비라 코드로 그렸다.
+      장기·세포·사람처럼 실물 그림이 필요하면 .base 안을
+      <image href="data:image/jpeg;base64,..." width="800" height="480"/> 하나로 바꾸고,
+      viewBox 를 그 그림의 픽셀 크기에 맞춘다. 이름표 좌표는 그림 픽셀 좌표 그대로 쓴다.
+    - 이름표 하나 = g.label[data-n] 안에 지시선(.lead), 부분 위 점(.dot), 이름(.name), 번호(.num).
+    - 넓은 화면은 이름, 좁은 화면은 번호 + 그림 아래 목록. 「이름 가리기」는 번호만 남기고 누르면 이름.
+  -->
+  <style>
+    :root { --bg: #FFFFFF; --panel: #F8FAFC; --ink: #0F172A; --ink-2: #334155; --muted: #64748B; --line: #CBD5E1; --pri: #2563EB; --hi: #E11D48; --hi-soft: rgba(225, 29, 72, 0.10); }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { background: var(--bg); color: var(--ink); font-family: -apple-system, "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", sans-serif; word-break: keep-all; padding: 20px; }
+    main { max-width: 980px; margin: 0 auto; }
+    .head { border-bottom: 2px solid var(--ink); padding-bottom: 12px; margin-bottom: 14px; }
+    .subject { font-size: 13px; color: var(--muted); font-weight: 600; }
+    h1 { font-size: 24px; font-weight: 800; margin: 4px 0; }
+    .goal { font-size: 15px; color: var(--ink-2); }
+    .ways { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; }
+    .ways label { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 12px; border: 1px solid var(--line); font-size: 15px; cursor: pointer; }
+    .ways input { width: 20px; height: 20px; accent-color: var(--pri); }
+    .stage { border: 1px solid var(--line); }
+    .stage svg { display: block; width: 100%; height: auto; }
+
+    .base * { fill: none; stroke: var(--ink-2); stroke-width: 3; stroke-linejoin: round; stroke-linecap: round; }
+    .base .solid { fill: #E2E8F0; }
+    .base .glass { stroke: var(--muted); stroke-width: 2.5; }
+    .base .window { fill: var(--bg); stroke: var(--ink); stroke-width: 4; }
+    .base .sign { fill: var(--ink-2); stroke: none; font-size: 26px; font-weight: 700; }
+
+    .flow .electron { stroke: var(--pri); stroke-width: 3; stroke-dasharray: 10 8; fill: none; }
+    .flow .xray { fill: var(--hi-soft); stroke: var(--hi); stroke-width: 2; }
+    .flow text { font-size: 24px; font-weight: 700; }
+    .flow .t-e { fill: var(--pri); }
+    .flow .t-x { fill: var(--hi); }
+    body:not(.show-flow) .flow { display: none; }
+
+    .lead { stroke: var(--ink); stroke-width: 1.5; fill: none; }
+    .dot { fill: var(--ink); }
+    .name { font-size: 21px; fill: var(--ink); }
+    .num circle { fill: var(--bg); stroke: var(--ink); stroke-width: 2; }
+    .num text { font-size: 24px; font-weight: 700; fill: var(--ink); text-anchor: middle; dominant-baseline: central; }
+    .num { display: none; }
+    .label { cursor: default; }
+
+    /* 이름 가리기: 번호만, 누른 것만 이름 */
+    body.quiz .name { display: none; }
+    body.quiz .num { display: inline; }
+    body.quiz .label { cursor: pointer; }
+    body.quiz .label.open .name { display: inline; }
+    body.quiz .label.open .num { display: none; }
+
+    .legend { display: none; list-style: none; margin-top: 10px; font-size: 15px; line-height: 1.9; columns: 2; }
+    .legend b { display: inline-block; min-width: 26px; }
+    .foot { font-size: 13px; color: var(--muted); margin-top: 10px; }
+
+    @media (max-width: 600px) {
+      body { padding: 16px; }
+      .name { display: none; }
+      .num { display: inline; }
+      .legend { display: block; }
+      body.quiz .label.open .name { display: none; }
+      body.quiz .label.open .num { display: inline; }
+      body.quiz .label.open .num circle { fill: var(--ink); }
+      body.quiz .label.open .num text { fill: var(--bg); }
+      body.quiz .legend .nm { visibility: hidden; }
+      body.quiz .legend li.open .nm { visibility: visible; }
+      .flow text { display: none; }
+    }
+  </style>
+</head>
+<body class="show-flow">
+<main>
+  <div class="head">
+    <div class="subject">방사선물리학, X선의 발생</div>
+    <h1>X선관의 구조</h1>
+    <div class="goal">전자가 어디서 나와 어디에 부딪혀 X선이 되는지 따라가 보세요.</div>
+  </div>
+
+  <div class="ways">
+    <label><input type="checkbox" id="flow" checked /> 전자선과 X선</label>
+    <label><input type="checkbox" id="quiz" /> 이름 가리기</label>
+  </div>
+
+  <div class="stage">
+    <svg viewBox="0 0 800 480" role="img" aria-label="X선관 단면: 왼쪽 음극의 필라멘트와 집속컵, 오른쪽 회전 양극과 표적, 아래 출사창">
+      <g class="base">
+        <!-- 유리관 -->
+        <path class="glass" d="M240 150 H560 A90 90 0 0 1 560 330 H240 A90 90 0 0 1 240 150 Z" />
+        <!-- 음극: 지지대, 집속컵, 필라멘트 -->
+        <path d="M60 240 H214" />
+        <path class="solid" d="M254 206 H214 V274 H254 V262 H228 V218 H254 Z" />
+        <path d="M236 226 L246 230 L236 234 L246 238 L236 242 L246 246 L236 250 L246 254" style="stroke-width:2.5" />
+        <text class="sign" x="66" y="226">−</text>
+        <!-- 양극: 경사진 표적 면을 가진 원판, 축, 회전자 -->
+        <path class="solid" d="M508 168 H546 V312 H530 Z" />
+        <path class="solid" d="M546 232 H740 V248 H546 Z" />
+        <path class="solid" d="M592 210 H642 V270 H592 Z" />
+        <text class="sign" x="716" y="226">+</text>
+        <!-- 출사창 -->
+        <rect class="window" x="468" y="325" width="74" height="10" />
+      </g>
+
+      <g class="flow">
+        <path class="xray" d="M519 240 L440 440 H540 Z" />
+        <path class="electron" d="M252 240 H512" />
+        <text class="t-e" x="370" y="226" text-anchor="middle">전자선</text>
+        <text class="t-x" x="552" y="436">X선</text>
+      </g>
+
+      <g class="labels">
+        <g class="label" data-n="1">
+          <path class="lead" d="M241 232 L132 104" /><circle class="dot" cx="241" cy="232" r="4" />
+          <text class="name" x="126" y="100" text-anchor="end">필라멘트</text>
+          <g class="num"><circle cx="132" cy="104" r="17" /><text x="132" y="104">1</text></g>
+        </g>
+        <g class="label" data-n="2">
+          <path class="lead" d="M220 268 L132 380" /><circle class="dot" cx="220" cy="268" r="4" />
+          <text class="name" x="126" y="388" text-anchor="end">집속컵</text>
+          <g class="num"><circle cx="132" cy="380" r="17" /><text x="132" y="380">2</text></g>
+        </g>
+        <g class="label" data-n="3">
+          <path class="lead" d="M400 150 L400 84" /><circle class="dot" cx="400" cy="150" r="4" />
+          <text class="name" x="400" y="72" text-anchor="middle">유리관(진공)</text>
+          <g class="num"><circle cx="400" cy="68" r="17" /><text x="400" y="68">3</text></g>
+        </g>
+        <g class="label" data-n="4">
+          <path class="lead" d="M519 240 L604 92" /><circle class="dot" cx="519" cy="240" r="4" />
+          <text class="name" x="610" y="88">표적(초점)</text>
+          <g class="num"><circle cx="604" cy="92" r="17" /><text x="604" y="92">4</text></g>
+        </g>
+        <g class="label" data-n="5">
+          <path class="lead" d="M540 186 L690 150" /><circle class="dot" cx="540" cy="186" r="4" />
+          <text class="name" x="696" y="157">회전 양극</text>
+          <g class="num"><circle cx="690" cy="150" r="17" /><text x="690" y="150">5</text></g>
+        </g>
+        <g class="label" data-n="6">
+          <path class="lead" d="M617 266 L690 316" /><circle class="dot" cx="617" cy="266" r="4" />
+          <text class="name" x="696" y="323">회전자</text>
+          <g class="num"><circle cx="690" cy="316" r="17" /><text x="690" y="316">6</text></g>
+        </g>
+        <g class="label" data-n="7">
+          <path class="lead" d="M486 335 L400 412" /><circle class="dot" cx="486" cy="335" r="4" />
+          <text class="name" x="394" y="420" text-anchor="end">출사창</text>
+          <g class="num"><circle cx="400" cy="412" r="17" /><text x="400" y="412">7</text></g>
+        </g>
+      </g>
+    </svg>
+  </div>
+
+  <ol class="legend">
+    <li data-n="1"><b>1</b><span class="nm">필라멘트</span></li>
+    <li data-n="2"><b>2</b><span class="nm">집속컵</span></li>
+    <li data-n="3"><b>3</b><span class="nm">유리관(진공)</span></li>
+    <li data-n="4"><b>4</b><span class="nm">표적(초점)</span></li>
+    <li data-n="5"><b>5</b><span class="nm">회전 양극</span></li>
+    <li data-n="6"><b>6</b><span class="nm">회전자</span></li>
+    <li data-n="7"><b>7</b><span class="nm">출사창</span></li>
+  </ol>
+
+  <p class="foot">모식도. 실제 관의 모양과 크기 비율은 장비마다 달라요.</p>
+</main>
+
+<script>
+  (function () {
+    var body = document.body;
+    body.classList.toggle('show-flow', document.getElementById('flow').checked);
+    body.classList.toggle('quiz', document.getElementById('quiz').checked);
+    document.getElementById('flow').addEventListener('change', function (e) {
+      body.classList.toggle('show-flow', e.target.checked);
+    });
+    document.getElementById('quiz').addEventListener('change', function (e) {
+      body.classList.toggle('quiz', e.target.checked);
+      document.querySelectorAll('.open').forEach(function (g) { g.classList.remove('open'); });
+    });
+    document.querySelectorAll('.label').forEach(function (g) {
+      g.addEventListener('click', function () {
+        if (!body.classList.contains('quiz')) return;
+        var on = g.classList.toggle('open');
+        var li = document.querySelector('.legend li[data-n="' + g.getAttribute('data-n') + '"]');
+        if (li) li.classList.toggle('open', on);
+      });
+    });
+  })();
+</script>
+</body>
+</html>

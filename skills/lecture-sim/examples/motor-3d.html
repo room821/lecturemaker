@@ -1,0 +1,486 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+<!-- 재료: 공개 3D 모형 없음 — 영구자석 동기전동기 부품을 치수대로 코드 조립 -->
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>영구자석 동기전동기</title>
+  <!--
+    부품 조립 3D의 본. 공개 모형이 없는 장비를 코드 부품(원통 조각, 관)과 치수로 조립하고 파일 안 WebGL 로 그린다.
+    - 모형: 2극 회전자(겉에 영구자석 N·S), 24슬롯 고정자, 3상 코일(마주 보는 두 구역을 한 다발로), 축, 바퀴.
+    - 축은 z. 화면 조작은 모형과 아래 리모컨 하나(분해 · 처음으로 · 더 보기), 이름은 눌러서.
+    - 더 보기: 회전, 전자석 극(회전자 N극 90도 앞에 전자석 S극), 자기력선.
+  -->
+  <style>
+    :root { --ink: #0F172A; --ink-2: #334155; --muted: #64748B; --line: #E2E8F0; --done: #059669;
+            --dk: rgba(30,34,42,0.95); --dk-line: #3A404C; --dk-ink: #E5E7EB; --dk-sub: #94A3B8; --acc: #F08C4A; }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { background: #fff; color: var(--ink); font-family: -apple-system, "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", sans-serif; word-break: keep-all; padding: 20px; }
+    main { max-width: 1180px; margin: 0 auto; }
+    .head { border-bottom: 2px solid var(--ink); padding-bottom: 12px; margin-bottom: 14px; }
+    .subject { font-size: 13px; color: var(--muted); font-weight: 600; }
+    h1 { font-size: 24px; font-weight: 800; margin: 4px 0; }
+    .goal { font-size: 15px; color: var(--ink-2); }
+    .stage { position: relative; background: #1E222A; height: min(80vh, 740px); min-height: 480px; overflow: hidden; user-select: none; -webkit-user-select: none; }
+    canvas#c { display: block; width: 100%; height: 100%; touch-action: none; cursor: grab; }
+    canvas#c.over { cursor: pointer; }
+    canvas#c.dragging { cursor: grabbing; }
+    canvas#ov { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+    .nogl { position: absolute; inset: 0; display: none; align-items: center; justify-content: center; padding: 20px; text-align: center; color: var(--dk-ink); font-size: 15px; }
+    .hint { position: absolute; left: 16px; top: 16px; color: #8B93A3; font-size: 13px; pointer-events: none; transition: opacity .4s; }
+    .hint.off { opacity: 0; }
+    .tip { position: absolute; pointer-events: none; display: none; background: rgba(15,23,42,0.9); color: #fff; font-size: 13px; padding: 4px 8px; white-space: nowrap; }
+    .dk { background: var(--dk); border: 1px solid var(--dk-line); color: var(--dk-ink); }
+    .ic { display: inline-flex; align-items: center; justify-content: center; gap: 6px; height: 44px; min-width: 44px; padding: 0 12px; background: transparent; border: 0; color: var(--dk-ink); font: inherit; font-size: 14px; cursor: pointer; }
+    .ic svg { width: 18px; height: 18px; stroke: currentColor; fill: none; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+    .ic:hover { background: #2A2F3A; }
+    .ic[aria-expanded="true"] { background: #343A46; }
+    .ic[hidden] { display: none; }
+    .remote { position: absolute; left: 50%; bottom: 14px; transform: translateX(-50%); display: flex; align-items: center; height: 48px; width: min(460px, calc(100% - 28px)); }
+    .remote .sl { flex: 1; display: flex; align-items: center; gap: 10px; padding: 0 6px 0 4px; font-size: 14px; color: var(--dk-ink); }
+    .remote .sl input { flex: 1; min-width: 60px; height: 40px; accent-color: var(--acc); }
+    .remote .div { width: 1px; align-self: stretch; margin: 8px 0; background: var(--dk-line); }
+    .menu { position: absolute; right: calc(50% - min(230px, 50% - 14px)); bottom: 70px; width: 230px; padding: 4px 0; display: none; }
+    .menu.on { display: block; }
+    .menu button { display: flex; justify-content: space-between; align-items: center; width: 100%; height: 44px; padding: 0 14px; background: transparent; border: 0; color: var(--dk-ink); font: inherit; font-size: 14px; cursor: pointer; text-align: left; }
+    .menu button:hover { background: #2A2F3A; }
+    .menu button i { position: relative; width: 32px; height: 18px; border-radius: 9px; background: #4B5262; transition: background .15s; }
+    .menu button i::after { content: ""; position: absolute; left: 2px; top: 2px; width: 14px; height: 14px; border-radius: 50%; background: #E5E7EB; transition: left .15s; }
+    .menu button[aria-pressed="true"] i { background: var(--acc); }
+    .menu button[aria-pressed="true"] i::after { left: 16px; }
+    .card { position: absolute; display: none; width: 270px; padding: 12px 14px 4px; }
+    .card .n { font-size: 18px; font-weight: 800; color: #fff; padding-right: 36px; }
+    .card .n .en { display: block; font-size: 12px; font-weight: 400; color: var(--dk-sub); margin-top: 1px; }
+    .card .d { font-size: 14px; color: #CBD5E1; margin-top: 4px; line-height: 1.5; }
+    .card .acts { display: flex; gap: 2px; margin: 6px 0 0 -10px; }
+    .card .acts button { display: inline-flex; align-items: center; gap: 6px; height: 40px; padding: 0 10px; background: transparent; border: 0; color: var(--dk-sub); font: inherit; font-size: 13px; cursor: pointer; }
+    .card .acts button:hover { color: #fff; }
+    .card .acts svg { width: 16px; height: 16px; stroke: currentColor; fill: none; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+    .card .x { position: absolute; top: 2px; right: 2px; width: 40px; height: 40px; border: 0; background: transparent; font: inherit; font-size: 20px; color: var(--dk-sub); cursor: pointer; }
+    .status { position: absolute; left: 50%; top: 14px; transform: translateX(-50%); display: none; align-items: center; gap: 4px; height: 40px; padding: 0 4px 0 14px; font-size: 13px; white-space: nowrap; }
+    .status.on { display: flex; }
+    .status button { height: 32px; background: transparent; border: 0; color: var(--acc); font: inherit; font-size: 13px; font-weight: 700; padding: 0 10px; cursor: pointer; }
+    .below { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; margin-top: 12px; }
+    .sec-title { font-size: 12px; font-weight: 800; color: var(--muted); border-bottom: 1px solid var(--line); padding-bottom: 4px; margin-bottom: 8px; }
+    .mission { display: flex; gap: 8px; font-size: 14px; line-height: 1.45; border: 1px solid var(--line); padding: 8px 10px; margin-bottom: 6px; }
+    .mission .mark { flex: none; width: 14px; height: 14px; margin-top: 3px; border: 1.5px solid var(--muted); border-radius: 50%; }
+    .mission.done { border-color: var(--done); }
+    .mission.done .mark { background: var(--done); border-color: var(--done); }
+    .note { font-size: 13px; color: var(--ink-2); line-height: 1.6; }
+    @media (max-width: 760px) {
+      body { padding: 12px; }
+      .stage { height: 76vh; min-height: 440px; margin: 0 -12px; }
+      .below { grid-template-columns: minmax(0, 1fr); }
+      .card, .menu { left: 10px !important; right: 10px !important; top: auto !important; width: auto; transform: none; bottom: 70px; }
+      .remote { width: calc(100% - 20px); bottom: 10px; }
+      .card { padding: 10px 12px 2px; }
+      .status { top: 10px; }
+    }
+  </style>
+</head>
+<body>
+<main>
+  <div class="head">
+    <div class="subject">전기기기</div>
+    <h1>영구자석 동기전동기</h1>
+    <div class="goal">고정자의 전자석이 회전자의 영구자석을 어떻게 끌고 밀어 돌리는지 살펴보세요.</div>
+  </div>
+
+  <div class="stage" id="stage">
+    <canvas id="c" aria-label="돌려 볼 수 있는 전동기 3D 모형. 끌어서 돌리고, 누르면 그 부분 이름이 나옴"></canvas>
+    <canvas id="ov" aria-hidden="true"></canvas>
+    <div class="hint" id="hint">궁금한 곳을 눌러 보세요.</div>
+    <div class="tip" id="tip"></div>
+    <div class="status dk" id="status"><span id="statusText"></span><button type="button" id="statusBack">전체 보기</button></div>
+    <div class="card dk" id="card" role="dialog" aria-label="고른 부분">
+      <button type="button" class="x" id="cardX" aria-label="닫기">×</button>
+      <div class="n"><span id="cName"></span><span class="en" id="cEn"></span></div>
+      <div class="d" id="cDesc"></div>
+      <div class="acts">
+        <button type="button" id="aOnly"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2.5"/></svg><span>이것만 보기</span></button>
+        <button type="button" id="aHide"><svg viewBox="0 0 24 24"><path d="M3 12s3.5-6 9-6 9 6 9 6-3.5 6-9 6-9-6-9-6z"/><path d="M4 4l16 16"/></svg><span>숨기기</span></button>
+      </div>
+    </div>
+    <div class="menu dk" id="menu" role="menu">
+      <button type="button" role="menuitemcheckbox" id="mPole" aria-pressed="true">전자석의 극<i></i></button>
+      <button type="button" role="menuitemcheckbox" id="mLines" aria-pressed="false">자기력선<i></i></button>
+      <button type="button" role="menuitemcheckbox" id="mExp" aria-pressed="false">분해해 보기<i></i></button>
+    </div>
+    <div class="remote dk">
+      <button type="button" class="ic" id="playBtn" aria-label="재생"><svg viewBox="0 0 24 24" id="playIc"><path d="M8 5l11 7-11 7z"/></svg></button>
+      <label class="sl">시간 <input type="range" id="phase" min="0" max="360" step="1" value="0" aria-label="전류 한 주기 안의 시간" /></label>
+      <span class="div"></span>
+      <button type="button" class="ic" id="resetBtn" aria-label="처음으로" title="처음으로" hidden><svg viewBox="0 0 24 24"><path d="M4 11l8-7 8 7v9H4z"/></svg></button>
+      <button type="button" class="ic" id="moreBtn" aria-label="더 보기" aria-expanded="false"><svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.2"/><circle cx="12" cy="12" r="1.2"/><circle cx="19" cy="12" r="1.2"/></svg>더 보기</button>
+    </div>
+    <div class="nogl" id="nogl">이 브라우저에서는 3D 모형을 볼 수 없어요. 다른 브라우저로 열어 주세요.</div>
+  </div>
+
+  <div class="below">
+    <div>
+      <div class="sec-title">해 볼 것</div>
+      <div class="mission" data-m="pole"><span class="mark"></span><span>시간 막대를 움직이며 회전자 N극 바로 앞에 생기는 전자석의 극 찾기</span></div>
+      <div class="mission" data-m="slot"><span class="mark"></span><span>분해해서 고정자의 홈에 들어간 코일을 찾아 눌러 보기</span></div>
+    </div>
+    <div>
+      <p class="note">시간 막대는 세 상 전류가 한 바퀴 바뀌는 동안이에요. 빨강은 N극, 파랑은 S극이에요. 실제 전동기는 극과 슬롯이 더 많지만, 원리가 잘 보이게 2극 24슬롯으로 줄였어요.</p>
+    </div>
+  </div>
+</main>
+
+<script>
+(function () {
+  // ---------- 부품 조립 ----------
+  var L = 0.9;               // 철심 길이
+  var R_ROT = 0.52, R_MAG = 0.6, R_TOOTH = 0.64, R_SLOT = 0.86, R_OUT = 1.0;
+  var SLOTS = 24;
+  var meshes = [];
+  function M() { return { p: [], n: [], i: [] }; }
+  function quad(m, a, b, c, d, nrm) { // 평평한 면
+    var o = m.p.length / 3;
+    [a, b, c, d].forEach(function (v) { m.p.push(v[0], v[1], v[2]); m.n.push(nrm[0], nrm[1], nrm[2]); });
+    m.i.push(o, o + 1, o + 2, o, o + 2, o + 3);
+  }
+  function cross(a, b) { return [a[1]*b[2]-a[2]*b[1], a[2]*b[0]-a[0]*b[2], a[0]*b[1]-a[1]*b[0]]; }
+  function sub(a, b) { return [a[0]-b[0], a[1]-b[1], a[2]-b[2]]; }
+  function norm(a) { var l = Math.hypot(a[0], a[1], a[2]) || 1; return [a[0]/l, a[1]/l, a[2]/l]; }
+  function flat(m, a, b, c, d) { quad(m, a, b, c, d, norm(cross(sub(b, a), sub(d, a)))); }
+  // 원통 조각: 반지름 r1~r2, 각 a0~a1, 길이 z0~z1 (곡면은 매끈하게, 옆·끝면은 평평하게)
+  function sector(m, r1, r2, a0, a1, z0, z1, seg) {
+    var full = a1 - a0 >= Math.PI * 2 - 1e-6;
+    function P(r, a, z) { return [r * Math.cos(a), r * Math.sin(a), z]; }
+    for (var s = 0; s < seg; s++) {
+      var t0 = a0 + (a1 - a0) * s / seg, t1 = a0 + (a1 - a0) * (s + 1) / seg;
+      // 바깥 곡면
+      var o = m.p.length / 3;
+      [[r2, t0, z0], [r2, t1, z0], [r2, t1, z1], [r2, t0, z1]].forEach(function (q) { var v = P(q[0], q[1], q[2]); m.p.push(v[0], v[1], v[2]); m.n.push(Math.cos(q[1]), Math.sin(q[1]), 0); });
+      m.i.push(o, o + 1, o + 2, o, o + 2, o + 3);
+      if (r1 > 0.001) { // 안쪽 곡면
+        o = m.p.length / 3;
+        [[r1, t0, z0], [r1, t0, z1], [r1, t1, z1], [r1, t1, z0]].forEach(function (q) { var v = P(q[0], q[1], q[2]); m.p.push(v[0], v[1], v[2]); m.n.push(-Math.cos(q[1]), -Math.sin(q[1]), 0); });
+        m.i.push(o, o + 1, o + 2, o, o + 2, o + 3);
+      }
+      // 끝면 두 개
+      quad(m, P(r1, t0, z1), P(r2, t0, z1), P(r2, t1, z1), P(r1, t1, z1), [0, 0, 1]);
+      quad(m, P(r1, t1, z0), P(r2, t1, z0), P(r2, t0, z0), P(r1, t0, z0), [0, 0, -1]);
+    }
+    if (!full) {
+      flat(m, P(r1, a0, z0), P(r2, a0, z0), P(r2, a0, z1), P(r1, a0, z1));
+      flat(m, P(r1, a1, z1), P(r2, a1, z1), P(r2, a1, z0), P(r1, a1, z0));
+    }
+    return m;
+  }
+  // 관: 경로 점을 따라
+  function tube(m, pts, rad, seg) {
+    var base = m.p.length / 3;
+    for (var k = 0; k < pts.length; k++) {
+      var a = pts[Math.max(0, k - 1)], b = pts[Math.min(pts.length - 1, k + 1)], T = norm(sub(b, a));
+      var up = Math.abs(T[2]) < 0.9 ? [0, 0, 1] : [1, 0, 0], N = norm(cross(T, up)), B = cross(T, N);
+      for (var s = 0; s < seg; s++) {
+        var t = s / seg * Math.PI * 2, c = Math.cos(t), sn = Math.sin(t), nv = [N[0]*c + B[0]*sn, N[1]*c + B[1]*sn, N[2]*c + B[2]*sn];
+        m.p.push(pts[k][0] + nv[0]*rad, pts[k][1] + nv[1]*rad, pts[k][2] + nv[2]*rad); m.n.push(nv[0], nv[1], nv[2]);
+      }
+    }
+    for (var k2 = 0; k2 < pts.length - 1; k2++) for (var s2 = 0; s2 < seg; s2++) {
+      var i0 = base + k2 * seg + s2, i1 = base + k2 * seg + (s2 + 1) % seg, j0 = i0 + seg, j1 = i1 + seg;
+      m.i.push(i0, j0, j1, i0, j1, i1);
+    }
+    return m;
+  }
+  function add(name, part, m, color, mat, opt) {
+    opt = opt || {};
+    meshes.push({ name: name, part: part, m: m, color: color, mat: mat, spin: !!opt.spin, stator: !!opt.stator, dir: opt.dir || [0, 0, 0] });
+  }
+  var STEEL = [0.56, 0.59, 0.64], DARK = [0.30, 0.32, 0.36], COPPER = [0.86, 0.50, 0.26], RED = [0.82, 0.22, 0.20], BLUE = [0.22, 0.38, 0.82], SHAFT = [0.78, 0.80, 0.84], RUBBER = [0.10, 0.10, 0.11];
+  // 고정자: 바깥 고리(요크) + 이 24개
+  var st = M(); sector(st, R_SLOT, R_OUT, 0, Math.PI * 2, -L / 2, L / 2, 96);
+  var pitch = Math.PI * 2 / SLOTS, toothW = pitch * 0.5;
+  for (var s = 0; s < SLOTS; s++) { var c0 = s * pitch; sector(st, R_TOOTH, R_SLOT, c0 - toothW / 2, c0 + toothW / 2, -L / 2, L / 2, 2); }
+  add('고정자', 'stator', st, STEEL, 1, { stator: true, dir: [0, 0, 0] });
+  // 코일: 슬롯마다 구리 다발, 여섯 구역을 마주 보는 쌍으로 세 상
+  var PH = [['코일 A상', 0], ['코일 B상', 1], ['코일 C상', 2]];
+  PH.forEach(function (ph) {
+    var m = M(), k = ph[1];
+    for (var s = 0; s < SLOTS; s++) {
+      var zone = Math.floor(s / 4); if (zone % 3 !== k) continue;
+      var c0 = s * pitch + pitch / 2;
+      [[0.70, -0.06], [0.70, 0.06], [0.79, -0.06], [0.79, 0.06]].forEach(function (w) {
+        var a = c0 + w[1] * pitch * 0.9 / 0.75 * 0.75 / 0.7 * 0.5, r = w[0];
+        tube(m, [[r * Math.cos(a), r * Math.sin(a), -L / 2 - 0.05], [r * Math.cos(a), r * Math.sin(a), L / 2 + 0.05]], 0.022, 8);
+      });
+    }
+    // 끝 감김: 마주 보는 구역을 잇는 반원 다발(3가닥), 끝면 밖으로 불룩하게
+    var a0 = k * Math.PI / 3 + Math.PI / 6 + pitch * 0.5;
+    [1, -1].forEach(function (sg) {
+      [[0, 0], [0.035, 0.03], [-0.035, 0.03]].forEach(function (o) {
+        var pts = [], rr = 0.75 - k * 0.02 + o[0];
+        for (var q = 0; q <= 48; q++) {
+          var t = q / 48, a = a0 + Math.PI * t * (sg > 0 ? 1 : -1);
+          var zz = sg * (L / 2 + 0.05 + (0.1 + k * 0.05 + o[1]) * Math.sin(Math.PI * t));
+          pts.push([rr * Math.cos(a), rr * Math.sin(a), zz]);
+        }
+        tube(m, pts, 0.024, 8);
+      });
+    });
+    add(ph[0], 'coil' + k, m, COPPER, 1, { stator: false, dir: [0, 0, 1.25] });
+  });
+  // 회전자 철심, 영구자석 N·S, 축, 바퀴
+  add('회전자', 'rotor', sector(M(), 0.11, R_ROT, 0, Math.PI * 2, -L / 2, L / 2, 64), DARK, 1, { spin: true, dir: [0, 0, -1.5] });
+  add('영구자석 N극', 'magN', sector(M(), R_ROT, R_MAG, Math.PI / 2 - 1.3, Math.PI / 2 + 1.3, -L / 2, L / 2, 32), RED, 0.4, { spin: true, dir: [0, 0, -1.5] });
+  add('영구자석 S극', 'magS', sector(M(), R_ROT, R_MAG, -Math.PI / 2 - 1.3, -Math.PI / 2 + 1.3, -L / 2, L / 2, 32), BLUE, 0.4, { spin: true, dir: [0, 0, -1.5] });
+  add('축', 'shaft', sector(M(), 0, 0.11, 0, Math.PI * 2, -L / 2 - 0.75, L / 2 + 0.3, 32), SHAFT, 1, { spin: true, dir: [0, 0, -1.5] });
+  var wh = M(), wpts = []; for (var q = 0; q <= 64; q++) { var a = q / 64 * Math.PI * 2; wpts.push([0.5 * Math.cos(a), 0.5 * Math.sin(a), -L / 2 - 0.68]); }
+  tube(wh, wpts, 0.13, 16);
+  add('바퀴', 'wheel', wh, RUBBER, 0, { spin: true, dir: [0, 0, -1.5] });
+  var hub = M(); sector(hub, 0.11, 0.38, 0, Math.PI * 2, -L / 2 - 0.74, -L / 2 - 0.62, 48);
+  for (var sp = 0; sp < 5; sp++) { var ac = sp / 5 * Math.PI * 2; sector(hub, 0.3, 0.42, ac - 0.12, ac + 0.12, -L / 2 - 0.72, -L / 2 - 0.64, 2); }
+  add('바퀴', 'wheel', hub, [0.62, 0.64, 0.68], 1, { spin: true, dir: [0, 0, -1.5] });
+
+  var INFO = {
+    '고정자': ['Stator', '움직이지 않는 바깥 원통이에요. 안쪽 홈(슬롯)에 감긴 전선이 전자석이 돼요.'],
+    '코일 A상': ['Phase A winding', '마주 보는 두 구역의 홈을 한 다발로 감은 전선이에요. 전류가 흐르면 전자석이 돼요.'],
+    '코일 B상': ['Phase B winding', 'A상보다 시간이 조금 늦게 전류를 받아요. 세 상이 차례로 극을 만들어 자기장을 돌려요.'],
+    '코일 C상': ['Phase C winding', 'B상보다 시간이 조금 늦게 전류를 받아요. 세 상이 차례로 극을 만들어 자기장을 돌려요.'],
+    '회전자': ['Rotor', '축에 붙어 도는 안쪽 원통이에요. 겉에 영구자석이 붙어 있어요.'],
+    '영구자석 N극': ['Permanent magnet (N)', '고정자의 전자석 S극이 앞에서 당겨 회전자를 돌려요.'],
+    '영구자석 S극': ['Permanent magnet (S)', '고정자의 전자석 N극이 앞에서 당겨 회전자를 돌려요.'],
+    '축': ['Shaft', '회전자의 회전을 바퀴로 전해요.'],
+    '바퀴': ['Wheel', '축과 함께 돌아요.']
+  };
+
+  // ---------- WebGL ----------
+  var stage = document.getElementById('stage'), canvas = document.getElementById('c');
+  var gl = null;
+  try { gl = canvas.getContext('webgl', { antialias: true, alpha: true, premultipliedAlpha: false }); } catch (e) { gl = null; }
+  if (!gl) { document.getElementById('nogl').style.display = 'flex'; return; }
+  var VS = 'attribute vec3 aP; attribute vec3 aN; uniform mat4 uMV; uniform mat4 uPr; uniform vec3 uOff; uniform float uRot;' +
+    'varying vec3 vN; varying vec3 vV; varying vec3 vO;' +
+    'void main(){ float c = cos(uRot), s = sin(uRot); vec3 p = vec3(c*aP.x - s*aP.y, s*aP.x + c*aP.y, aP.z); vec3 n = vec3(c*aN.x - s*aN.y, s*aN.x + c*aN.y, aN.z);' +
+    ' vO = aP; vec4 q = uMV * vec4(p + uOff, 1.0); vV = q.xyz; vN = mat3(uMV) * n; gl_Position = uPr * q; }';
+  var FS = 'precision mediump float; varying vec3 vN; varying vec3 vV; varying vec3 vO;' +
+    'uniform vec3 uC; uniform float uPick; uniform float uMet; uniform float uSel; uniform float uHov; uniform float uStator; uniform float uPole; uniform float uFA;' +
+    'void main(){ if (uPick > 0.5) { gl_FragColor = vec4(uC, 1.0); return; }' +
+    ' vec3 n = normalize(vN); vec3 v = normalize(-vV); if (dot(n, v) < 0.0) n = -n;' +
+    ' vec3 base = uC;' +
+    ' if (uStator > 0.5) { base *= 0.9 + 0.1 * step(0.5, fract(vO.z * 34.0)); }' +
+    ' vec3 l1 = normalize(vec3(-0.45, 0.75, 0.55)); vec3 l2 = normalize(vec3(0.6, -0.2, 0.6));' +
+    ' float d = max(dot(n, l1), 0.0) * 0.8 + max(dot(n, l2), 0.0) * 0.3;' +
+    ' vec3 r = reflect(-v, n); vec3 env = mix(vec3(0.10, 0.11, 0.13), vec3(0.95, 0.96, 1.0), smoothstep(-0.3, 0.8, r.y));' +
+    ' float sp = pow(max(dot(n, normalize(l1 + v)), 0.0), 50.0);' +
+    ' vec3 col = base * (0.22 + d * (1.0 - 0.45 * uMet)) + base * env * 0.55 * uMet + vec3(sp) * (0.25 + 0.6 * uMet);' +
+    ' float rim = pow(1.0 - max(dot(n, v), 0.0), 3.0); col += vec3(0.55, 0.62, 0.75) * rim * 0.15;' +
+    ' if (uStator > 0.5 && uPole > 0.0) { float t = cos(atan(vO.y, vO.x) - uFA); float w = smoothstep(0.9, 0.64, length(vO.xy));' +
+    '   col = mix(col, t > 0.0 ? vec3(0.95, 0.28, 0.22) : vec3(0.28, 0.48, 0.98), abs(t) * w * 0.6 * uPole); }' +
+    ' col = mix(col, vec3(1.0, 0.72, 0.25) * (0.5 + 0.5 * d), uSel * 0.28) + vec3(1.0, 0.72, 0.25) * rim * uSel * 0.6;' +
+    ' col += vec3(0.08) * uHov;' +
+    ' gl_FragColor = vec4(pow(col, vec3(0.9)), 1.0); }';
+  function sh(type, src) { var s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s); return s; }
+  var prog = gl.createProgram();
+  gl.attachShader(prog, sh(gl.VERTEX_SHADER, VS)); gl.attachShader(prog, sh(gl.FRAGMENT_SHADER, FS)); gl.linkProgram(prog); gl.useProgram(prog);
+  var U = {}; ['uMV', 'uPr', 'uOff', 'uRot', 'uC', 'uPick', 'uMet', 'uSel', 'uHov', 'uStator', 'uPole', 'uFA'].forEach(function (k) { U[k] = gl.getUniformLocation(prog, k); });
+  var aP = gl.getAttribLocation(prog, 'aP'), aN = gl.getAttribLocation(prog, 'aN');
+  meshes.forEach(function (o, k) {
+    o.k = k;
+    o.vb = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, o.vb); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(o.m.p), gl.STATIC_DRAW);
+    o.nb = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, o.nb); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(o.m.n), gl.STATIC_DRAW);
+    o.ib = gl.createBuffer(); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, o.ib); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, new Uint16Array(o.m.i), gl.STATIC_DRAW);
+    o.n = o.m.i.length;
+  });
+  gl.enableVertexAttribArray(aP); gl.enableVertexAttribArray(aN);
+  var pickFb = gl.createFramebuffer(), pickTex = gl.createTexture(), pickRb = gl.createRenderbuffer(), pickW = 0, pickH = 0;
+  function sizePick(w, h) {
+    if (w === pickW && h === pickH) return; pickW = w; pickH = h;
+    gl.bindTexture(gl.TEXTURE_2D, pickTex); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, w, h, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST);
+    gl.bindRenderbuffer(gl.RENDERBUFFER, pickRb); gl.renderbufferStorage(gl.RENDERBUFFER, gl.DEPTH_COMPONENT16, w, h);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, pickFb);
+    gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, pickTex, 0);
+    gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.RENDERBUFFER, pickRb);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+  }
+  function mul(a, b) { var o = new Float32Array(16); for (var r = 0; r < 4; r++) for (var c = 0; c < 4; c++) { var s = 0; for (var k = 0; k < 4; k++) s += a[k * 4 + r] * b[c * 4 + k]; o[c * 4 + r] = s; } return o; }
+  function rotX(t) { var c = Math.cos(t), s = Math.sin(t); return new Float32Array([1,0,0,0, 0,c,s,0, 0,-s,c,0, 0,0,0,1]); }
+  function rotY(t) { var c = Math.cos(t), s = Math.sin(t); return new Float32Array([c,0,-s,0, 0,1,0,0, s,0,c,0, 0,0,0,1]); }
+  function move(x, y, z) { return new Float32Array([1,0,0,0, 0,1,0,0, 0,0,1,0, x,y,z,1]); }
+  function persp(fov, asp, n, f) { var t = 1 / Math.tan(fov / 2); return new Float32Array([t/asp,0,0,0, 0,t,0,0, 0,0,(f+n)/(n-f),-1, 0,0,2*f*n/(n-f),0]); }
+
+  // ---------- 상태 ----------
+  var HOME = { yaw: -0.62, pitch: 0.34, dist: 5.2, fx: 0, fy: 0, fz: -0.2 };
+  var cam = Object.assign({}, HOME), camT = Object.assign({}, HOME);
+  var hidden = {}, only = null, exp = 0, expV = 0, selected = null, hover = null, prevView = null, seen = {};
+  var spin = false, pole = true, lines = false, ang = 0, lastT = performance.now();
+  var W = 1, H = 1, dpr = 1, MV, PR;
+  function mats() {
+    var fit = Math.max(1, 1.3 / (W / H)), lift = W / H < 0.8 ? 0.45 * cam.dist / 5.2 : 0;
+    MV = mul(move(0, lift, -cam.dist * fit), mul(rotX(cam.pitch), mul(rotY(cam.yaw), move(-cam.fx, -cam.fy, -cam.fz))));
+    PR = persp(0.55, W / H, 0.05, 40);
+  }
+  function project(v) {
+    var e = [MV[0]*v[0] + MV[4]*v[1] + MV[8]*v[2] + MV[12], MV[1]*v[0] + MV[5]*v[1] + MV[9]*v[2] + MV[13], MV[2]*v[0] + MV[6]*v[1] + MV[10]*v[2] + MV[14]];
+    var cw = -e[2]; if (cw <= 0.01) return null;
+    return [(PR[0] * e[0] / cw * 0.5 + 0.5) * W / dpr, (0.5 - PR[5] * e[1] / cw * 0.5) * H / dpr];
+  }
+  function visible(o) { return only ? o.name === only : !hidden[o.name]; }
+  function off(o) { return [o.dir[0] * expV, o.dir[1] * expV, o.dir[2] * expV]; }
+  function draw3(pick) {
+    gl.uniformMatrix4fv(U.uMV, false, MV); gl.uniformMatrix4fv(U.uPr, false, PR);
+    gl.uniform1f(U.uPick, pick ? 1 : 0); gl.uniform1f(U.uPole, pole ? 1 : 0); gl.uniform1f(U.uFA, ang + Math.PI / 2 + Math.PI);
+    gl.enable(gl.DEPTH_TEST); gl.disable(gl.CULL_FACE);
+    meshes.forEach(function (o) {
+      if (!visible(o)) return;
+      var f = off(o);
+      gl.uniform3fv(U.uC, pick ? [((o.k + 1) & 255) / 255, 0, 0] : o.color);
+      gl.uniform3f(U.uOff, f[0], f[1], f[2]); gl.uniform1f(U.uRot, o.spin ? ang : 0);
+      gl.uniform1f(U.uMet, o.mat); gl.uniform1f(U.uStator, o.stator ? 1 : 0);
+      gl.uniform1f(U.uSel, !pick && selected === o.name && !only ? 1 : 0); gl.uniform1f(U.uHov, !pick && hover === o.name && selected !== o.name ? 1 : 0);
+      gl.bindBuffer(gl.ARRAY_BUFFER, o.vb); gl.vertexAttribPointer(aP, 3, gl.FLOAT, false, 0, 0);
+      gl.bindBuffer(gl.ARRAY_BUFFER, o.nb); gl.vertexAttribPointer(aN, 3, gl.FLOAT, false, 0, 0);
+      gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, o.ib); gl.drawElements(gl.TRIANGLES, o.n, gl.UNSIGNED_SHORT, 0);
+    });
+  }
+  function pickAt(x, y) {
+    mats(); sizePick(W, H); gl.bindFramebuffer(gl.FRAMEBUFFER, pickFb);
+    gl.viewport(0, 0, W, H); gl.clearColor(0, 0, 0, 1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+    draw3(true);
+    var px = new Uint8Array(4); gl.readPixels(Math.round(x * dpr), H - 1 - Math.round(y * dpr), 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+    var id = px[0] - 1; return id >= 0 && id < meshes.length ? meshes[id] : null;
+  }
+  // 자기력선: 앞 끝면 위에, 회전자 N극에서 나와 틈을 지나 고정자 철심을 돌아 S극으로(금색)
+  var ov = document.getElementById('ov'), octx = ov.getContext('2d');
+  function drawLines() {
+    octx.setTransform(dpr, 0, 0, dpr, 0, 0); octx.clearRect(0, 0, W, H);
+    if (!lines || only) return;
+    var z = L / 2 + 0.012, zs = 0, zr = -1.5 * expV;
+    octx.lineWidth = 2; octx.strokeStyle = 'rgba(240,196,90,0.9)'; octx.fillStyle = 'rgba(240,196,90,0.9)';
+    var D = [0.12, 0.42, 0.75];
+    [1, -1].forEach(function (side) {
+      D.forEach(function (d, li) {
+        var aN = ang + Math.PI / 2 + side * d, a1 = ang - Math.PI / 2 - side * d, span = (a1 - aN);
+        while (side > 0 && span < 0) span += Math.PI * 2; while (side < 0 && span > 0) span -= Math.PI * 2;
+        var rY = R_SLOT + (R_OUT - R_SLOT) * (0.25 + 0.22 * li), pts = [];
+        for (var q = 0; q <= 60; q++) {
+          var t = q / 60, rr = R_MAG + (rY - R_MAG) * Math.pow(Math.sin(Math.PI * t), 0.45), aa = aN + span * t;
+          pts.push([rr * Math.cos(aa), rr * Math.sin(aa), z + (rr < R_MAG + 0.02 ? zr : zs)]);
+        }
+        var sp = pts.map(project); if (sp.some(function (p) { return !p; })) return;
+        octx.beginPath(); octx.moveTo(sp[0][0], sp[0][1]); for (var k = 1; k < sp.length; k++) octx.lineTo(sp[k][0], sp[k][1]); octx.stroke();
+        var A = sp[29], B = sp[31], g = Math.atan2(B[1] - A[1], B[0] - A[0]);
+        octx.save(); octx.translate(sp[30][0], sp[30][1]); octx.rotate(g); octx.beginPath(); octx.moveTo(6, 0); octx.lineTo(-5, -4); octx.lineTo(-5, 4); octx.closePath(); octx.fill(); octx.restore();
+      });
+    });
+  }
+  var raf = 0;
+  function frame(now) {
+    raf = 0;
+    var dt = Math.min(0.05, (now - lastT) / 1000); lastT = now;
+    var anim = false;
+    ['yaw', 'pitch', 'dist', 'fx', 'fy', 'fz'].forEach(function (k) { var d = camT[k] - cam[k]; if (Math.abs(d) > 1e-4) { cam[k] += d * 0.16; anim = true; } else cam[k] = camT[k]; });
+    var de = exp - expV; if (Math.abs(de) > 1e-4) { expV += de * 0.2; anim = true; } else expV = exp;
+    if (spin) { ang += dt * Math.PI * 0.5; if (ang > Math.PI * 2) ang -= Math.PI * 2; document.getElementById('phase').value = Math.round(ang * 180 / Math.PI); }
+    mats();
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, W, H); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+    draw3(false); drawLines();
+    if (anim || spin) draw();
+  }
+  function draw() { if (!raf) { lastT = performance.now(); raf = requestAnimationFrame(frame); } }
+  function resize() {
+    var r = canvas.getBoundingClientRect(); dpr = Math.min(window.devicePixelRatio || 1, 2);
+    W = Math.max(1, Math.round(r.width * dpr)); H = Math.max(1, Math.round(r.height * dpr));
+    if (canvas.width !== W || canvas.height !== H) { canvas.width = W; canvas.height = H; ov.width = W; ov.height = H; }
+    draw();
+  }
+
+  // ---------- 카드, 리모컨 ----------
+  var card = document.getElementById('card'), tip = document.getElementById('tip'), menu = document.getElementById('menu'), moreBtn = document.getElementById('moreBtn');
+  function changed() { return !!only || exp > 0 || Object.keys(hidden).length > 0 || spin || !pole || lines || ang > 0.001; }
+  function syncUI() {
+    document.getElementById('resetBtn').hidden = !changed();
+    document.getElementById('statusText').textContent = only ? only + '만 보는 중' : '';
+    document.getElementById('status').classList.toggle('on', !!only);
+    [['mPole', pole], ['mLines', lines], ['mExp', exp > 0]].forEach(function (x) { document.getElementById(x[0]).setAttribute('aria-pressed', x[1] ? 'true' : 'false'); });
+    document.getElementById('phase').value = Math.round(((ang % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2) * 180 / Math.PI);
+    document.getElementById('playBtn').setAttribute('aria-label', spin ? '멈춤' : '재생');
+    document.getElementById('playIc').innerHTML = spin ? '<path d="M8 5v14M16 5v14"/>' : '<path d="M8 5l11 7-11 7z"/>';
+    var done = { slot: seen.coil && exp > 0.2, pole: pole && ang > 0.5 };
+    document.querySelectorAll('.mission').forEach(function (el) { if (done[el.getAttribute('data-m')]) el.classList.add('done'); });
+  }
+  function closeMenu() { menu.classList.remove('on'); moreBtn.setAttribute('aria-expanded', 'false'); }
+  function openCard(nm, x, y) {
+    selected = nm; closeMenu();
+    if (!nm) { card.style.display = 'none'; draw(); return; }
+    if (nm.indexOf('코일') === 0) seen.coil = true;
+    var info = INFO[nm] || ['', ''];
+    document.getElementById('cName').textContent = nm; document.getElementById('cEn').textContent = info[0]; document.getElementById('cDesc').textContent = info[1];
+    document.getElementById('aOnly').querySelector('span').textContent = only === nm ? '전체 보기' : '이것만 보기';
+    card.style.display = 'block';
+    if (stage.clientWidth > 760) {
+      var sw = stage.clientWidth, shh = stage.clientHeight, cw = card.offsetWidth, ch = card.offsetHeight, left = x + 18;
+      if (left + cw > sw - 12) left = x - cw - 18;
+      card.style.left = Math.max(12, Math.min(sw - cw - 12, left)) + 'px'; card.style.top = Math.max(64, Math.min(shh - ch - 76, y - ch / 2)) + 'px';
+    }
+    syncUI(); draw();
+  }
+  function setOnly(nm) {
+    if (nm) { prevView = Object.assign({}, camT); only = nm; camT.dist = 3.6; }
+    else { only = null; if (prevView) camT = Object.assign(camT, prevView); }
+    syncUI(); draw();
+  }
+  function resetAll() { hidden = {}; only = null; exp = 0; spin = false; pole = true; lines = false; ang = 0; selected = null; card.style.display = 'none'; closeMenu(); camT = Object.assign({}, HOME); syncUI(); draw(); }
+  document.getElementById('aOnly').addEventListener('click', function () { var nm = selected; setOnly(only === nm ? null : nm); openCard(only ? nm : null); });
+  document.getElementById('aHide').addEventListener('click', function () { var nm = selected; if (only === nm) only = null; hidden[nm] = true; openCard(null); syncUI(); });
+  document.getElementById('cardX').addEventListener('click', function () { openCard(null); });
+  document.getElementById('statusBack').addEventListener('click', function () { setOnly(null); openCard(null); });
+  document.getElementById('resetBtn').addEventListener('click', resetAll);
+  moreBtn.addEventListener('click', function () { var on = !menu.classList.contains('on'); if (on) { card.style.display = 'none'; selected = null; draw(); } menu.classList.toggle('on', on); moreBtn.setAttribute('aria-expanded', on ? 'true' : 'false'); });
+  document.getElementById('playBtn').addEventListener('click', function () { spin = !spin; syncUI(); draw(); });
+  document.getElementById('phase').addEventListener('input', function (e) { spin = false; ang = Number(e.target.value) * Math.PI / 180; syncUI(); draw(); });
+  document.getElementById('mExp').addEventListener('click', function () { exp = exp > 0 ? 0 : 0.7; camT.dist = (only ? 3.6 : HOME.dist) * (1 + exp * 0.45); syncUI(); closeMenu(); draw(); });
+  document.getElementById('mPole').addEventListener('click', function () { pole = !pole; syncUI(); closeMenu(); draw(); });
+  document.getElementById('mLines').addEventListener('click', function () { lines = !lines; if (lines) { camT.yaw = -0.25; camT.pitch = 0.18; } syncUI(); closeMenu(); draw(); });
+
+
+  // ---------- 손짓 ----------
+  var hint = document.getElementById('hint'), ptrs = {}, downAt = null, moved = 0, pinch0 = 0, dist0 = 0, lastTap = { t: 0, nm: undefined }, hoverTimer = 0;
+  canvas.addEventListener('pointerdown', function (e) {
+    hint.classList.add('off'); closeMenu(); canvas.setPointerCapture(e.pointerId); ptrs[e.pointerId] = { x: e.clientX, y: e.clientY };
+    var ids = Object.keys(ptrs);
+    if (ids.length === 1) { downAt = { x: e.clientX, y: e.clientY }; moved = 0; }
+    if (ids.length === 2) { var a = ptrs[ids[0]], b = ptrs[ids[1]]; pinch0 = Math.hypot(a.x - b.x, a.y - b.y); dist0 = camT.dist; moved = 99; }
+  });
+  canvas.addEventListener('pointermove', function (e) {
+    if (!ptrs[e.pointerId]) {
+      if (e.pointerType === 'mouse' && !hoverTimer) hoverTimer = setTimeout(function () {
+        hoverTimer = 0; var r = canvas.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top, o = pickAt(x, y), nm = o ? o.name : null;
+        if (nm !== hover) { hover = nm; draw(); }
+        canvas.classList.toggle('over', !!nm);
+        if (nm) { tip.textContent = nm; tip.style.display = 'block'; tip.style.left = (x + 14) + 'px'; tip.style.top = (y + 12) + 'px'; } else tip.style.display = 'none';
+      }, 40);
+      return;
+    }
+    var prev = ptrs[e.pointerId], dx = e.clientX - prev.x, dy = e.clientY - prev.y; ptrs[e.pointerId] = { x: e.clientX, y: e.clientY };
+    var ids = Object.keys(ptrs);
+    if (ids.length === 1) { moved += Math.abs(dx) + Math.abs(dy); if (moved > 5) { canvas.classList.add('dragging'); tip.style.display = 'none'; }
+      camT.yaw += dx * 0.01; camT.pitch = Math.max(-1.55, Math.min(1.55, camT.pitch + dy * 0.01)); cam.yaw = camT.yaw; cam.pitch = camT.pitch; draw(); }
+    else if (ids.length === 2) { var a = ptrs[ids[0]], b = ptrs[ids[1]], d = Math.hypot(a.x - b.x, a.y - b.y); if (pinch0 > 0) { camT.dist = Math.max(1.5, Math.min(12, dist0 * pinch0 / d)); draw(); } }
+  });
+  canvas.addEventListener('pointerleave', function () { if (hover) { hover = null; draw(); } tip.style.display = 'none'; });
+  function up(e) {
+    if (!ptrs[e.pointerId]) return; delete ptrs[e.pointerId]; canvas.classList.remove('dragging');
+    if (Object.keys(ptrs).length === 0 && downAt && moved < 6) {
+      var r = canvas.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top, o = pickAt(x, y), nm = o ? o.name : null, now = Date.now();
+      var dbl = now - lastTap.t < 350 && lastTap.nm === nm; lastTap = { t: now, nm: nm };
+      if (dbl) { lastTap.t = 0; if (nm) { setOnly(nm); openCard(nm, x, y); } else if (only) { setOnly(null); openCard(null); } } else openCard(nm, x, y);
+    }
+    if (Object.keys(ptrs).length === 0) downAt = null;
+  }
+  canvas.addEventListener('pointerup', up); canvas.addEventListener('pointercancel', up);
+  canvas.addEventListener('wheel', function (e) { e.preventDefault(); hint.classList.add('off'); camT.dist = Math.max(1.5, Math.min(12, camT.dist * Math.exp(e.deltaY * 0.0012))); draw(); }, { passive: false });
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape') { if (menu.classList.contains('on')) closeMenu(); else if (card.style.display === 'block') openCard(null); else if (only) setOnly(null); } });
+  if (typeof ResizeObserver === 'function') new ResizeObserver(resize).observe(canvas);
+  window.addEventListener('resize', resize);
+  syncUI(); resize();
+})();
+</script>
+</body>
+</html>

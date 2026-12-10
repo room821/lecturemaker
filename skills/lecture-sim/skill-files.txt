@@ -1,0 +1,22 @@
+# fetch_latest.py 가 받는 파일. scripts/build_plugin.sh 가 만든다
+LICENSE
+SKILL.md
+catalogs/sim-tokens.json
+examples/heart-3d.html
+examples/labeled-anatomy.html
+examples/labeled-figure.html
+examples/motor-3d.html
+examples/pitch-compare-2d.html
+examples/refraction-2d.html
+reference/craft.md
+reference/format.md
+reference/materials.md
+reference/starter.html
+schemas/lab-module.schema.json
+scripts/check_sim.mjs
+tools/bp3d_heart_build.py
+tools/check_sim.py
+tools/extract_media.py
+tools/find_image.py
+tools/heart-3d.template.html
+tools/inline_assets.py

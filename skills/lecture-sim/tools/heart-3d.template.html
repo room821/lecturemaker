@@ -1,0 +1,592 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>심장의 방과 판막</title>
+  <!--
+    3D 실물 그림의 본. 바깥 라이브러리 없이 파일 안 WebGL 로 그린다.
+    - 모형: BodyParts3D(DBCLS, CC BY 4.0) 심장 조각 + 큰 혈관. 심실 벽은 내강 모양에 두께를 더한 근사.
+    - 좌표: BodyParts3D x = 환자 왼쪽(+), y = 뒤쪽(+), z = 위(+). 화면에는 X=x, Y=z, Z=-y (앞이 화면 쪽).
+    - 화면에는 모형과 아래 리모컨 하나(분해 · 처음으로 · 더 보기). 나머지는 손짓(끌기·확대·누르기·두 번 누르기)과
+      누른 자리의 이름 카드(이것만 보기 · 숨기기), 더 보기 안(판막 보기 · 피 흐름 · 박동).
+  -->
+  <style>
+    :root { --ink: #0F172A; --ink-2: #334155; --muted: #64748B; --line: #E2E8F0; --done: #059669;
+            --dk: rgba(30,34,42,0.95); --dk-line: #3A404C; --dk-ink: #E5E7EB; --dk-sub: #94A3B8; --acc: #F08C4A; }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { background: #fff; color: var(--ink); font-family: -apple-system, "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", sans-serif; word-break: keep-all; padding: 20px; }
+    main { max-width: 1180px; margin: 0 auto; }
+    .head { border-bottom: 2px solid var(--ink); padding-bottom: 12px; margin-bottom: 14px; }
+    .subject { font-size: 13px; color: var(--muted); font-weight: 600; }
+    h1 { font-size: 24px; font-weight: 800; margin: 4px 0; }
+    .goal { font-size: 15px; color: var(--ink-2); }
+
+    .stage { position: relative; background: #1E222A; height: min(80vh, 740px); min-height: 480px; overflow: hidden; user-select: none; -webkit-user-select: none; }
+    canvas#c { display: block; width: 100%; height: 100%; touch-action: none; cursor: grab; }
+    canvas#c.over { cursor: pointer; }
+    canvas#c.dragging { cursor: grabbing; }
+    canvas#flow { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+    .nogl { position: absolute; inset: 0; display: none; align-items: center; justify-content: center; padding: 20px; text-align: center; color: var(--dk-ink); font-size: 15px; }
+    .hint { position: absolute; left: 16px; top: 16px; color: #8B93A3; font-size: 13px; pointer-events: none; transition: opacity .4s; }
+    .hint.off { opacity: 0; }
+    .tip { position: absolute; pointer-events: none; display: none; background: rgba(15,23,42,0.9); color: #fff; font-size: 13px; padding: 4px 8px; white-space: nowrap; }
+
+    /* 어두운 면 공통 */
+    .dk { background: var(--dk); border: 1px solid var(--dk-line); color: var(--dk-ink); }
+    .dbtn { min-height: 40px; background: transparent; border: 1px solid #4B5262; color: var(--dk-ink); font: inherit; font-size: 14px; padding: 0 12px; cursor: pointer; }
+    .dbtn:hover { border-color: #8B93A3; }
+    .ic { display: inline-flex; align-items: center; justify-content: center; gap: 6px; height: 44px; min-width: 44px; padding: 0 12px; background: transparent; border: 0; color: var(--dk-ink); font: inherit; font-size: 14px; cursor: pointer; }
+    .ic svg { width: 18px; height: 18px; stroke: currentColor; fill: none; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+    .ic:hover { background: #2A2F3A; }
+    .ic[aria-expanded="true"] { background: #343A46; }
+    .ic[hidden] { display: none; }
+
+    /* 리모컨: 아래 가운데 하나 */
+    .remote { position: absolute; left: 50%; bottom: 14px; transform: translateX(-50%); display: flex; align-items: center; height: 48px; width: min(460px, calc(100% - 28px)); }
+    .remote .sl { flex: 1; display: flex; align-items: center; gap: 10px; padding: 0 6px 0 14px; font-size: 14px; color: var(--dk-ink); }
+    .remote .sl input { flex: 1; min-width: 60px; height: 40px; accent-color: var(--acc); }
+    .remote .div { width: 1px; align-self: stretch; margin: 8px 0; background: var(--dk-line); }
+
+    /* 더 보기 */
+    .menu { position: absolute; right: calc(50% - min(230px, 50% - 14px)); bottom: 70px; width: 230px; padding: 4px 0; display: none; }
+    .menu.on { display: block; }
+    .menu button { display: flex; justify-content: space-between; align-items: center; width: 100%; height: 44px; padding: 0 14px; background: transparent; border: 0; color: var(--dk-ink); font: inherit; font-size: 14px; cursor: pointer; text-align: left; }
+    .menu button:hover { background: #2A2F3A; }
+    .menu button i { position: relative; width: 32px; height: 18px; border-radius: 9px; background: #4B5262; transition: background .15s; }
+    .menu button i::after { content: ""; position: absolute; left: 2px; top: 2px; width: 14px; height: 14px; border-radius: 50%; background: #E5E7EB; transition: left .15s; }
+    .menu button[aria-pressed="true"] i { background: var(--acc); }
+    .menu button[aria-pressed="true"] i::after { left: 16px; }
+
+    /* 이름 카드 */
+    .card { position: absolute; display: none; width: 270px; padding: 12px 14px 4px; }
+    .card .n { font-size: 18px; font-weight: 800; color: #fff; padding-right: 36px; }
+    .card .n .en { display: block; font-size: 12px; font-weight: 400; color: var(--dk-sub); margin-top: 1px; }
+    .card .d { font-size: 14px; color: #CBD5E1; margin-top: 4px; line-height: 1.5; }
+    .card .acts { display: flex; gap: 2px; margin: 6px 0 0 -10px; }
+    .card .acts button { display: inline-flex; align-items: center; gap: 6px; height: 40px; padding: 0 10px; background: transparent; border: 0; color: var(--dk-sub); font: inherit; font-size: 13px; cursor: pointer; }
+    .card .acts button:hover { color: #fff; }
+    .card .acts svg { width: 16px; height: 16px; stroke: currentColor; fill: none; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+    .card .x { position: absolute; top: 2px; right: 2px; width: 40px; height: 40px; border: 0; background: transparent; font: inherit; font-size: 20px; color: var(--dk-sub); cursor: pointer; }
+
+    /* 「~만 보는 중」 */
+    .status { position: absolute; left: 50%; top: 14px; transform: translateX(-50%); display: none; align-items: center; gap: 4px; height: 40px; padding: 0 4px 0 14px; font-size: 13px; white-space: nowrap; }
+    .status.on { display: flex; }
+    .status button { height: 32px; background: transparent; border: 0; color: var(--acc); font: inherit; font-size: 13px; font-weight: 700; padding: 0 10px; cursor: pointer; }
+
+    /* 심전도(박동 켤 때) */
+    .ecg { position: absolute; left: 50%; bottom: 70px; transform: translateX(-50%); width: min(460px, calc(100% - 28px)); padding: 6px 12px 4px; display: none; }
+    .ecg.on { display: block; }
+    .ecg .row { display: flex; justify-content: space-between; align-items: center; font-size: 12px; color: var(--dk-sub); }
+    .ecg .row b { color: var(--dk-ink); font-weight: 700; }
+    .ecg canvas { display: block; width: 100%; height: 44px; }
+    .ecg input { width: 120px; accent-color: var(--acc); height: 32px; vertical-align: middle; }
+    .menu.on ~ .ecg { display: none; }
+
+    .below { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; margin-top: 12px; }
+    .sec-title { font-size: 12px; font-weight: 800; color: var(--muted); border-bottom: 1px solid var(--line); padding-bottom: 4px; margin-bottom: 8px; }
+    .mission { display: flex; gap: 8px; font-size: 14px; line-height: 1.45; border: 1px solid var(--line); padding: 8px 10px; margin-bottom: 6px; }
+    .mission .mark { flex: none; width: 14px; height: 14px; margin-top: 3px; border: 1.5px solid var(--muted); border-radius: 50%; }
+    .mission.done { border-color: var(--done); }
+    .mission.done .mark { background: var(--done); border-color: var(--done); }
+    .note { font-size: 13px; color: var(--ink-2); line-height: 1.6; }
+    .foot { font-size: 12px; color: var(--muted); margin-top: 6px; line-height: 1.5; }
+
+    @media (max-width: 760px) {
+      body { padding: 12px; }
+      .stage { height: 76vh; min-height: 440px; margin: 0 -12px; }
+      .below { grid-template-columns: minmax(0, 1fr); }
+      /* 폰: 카드·더 보기·심전도는 리모컨 바로 위 시트로 */
+      .card, .menu, .ecg { left: 10px !important; right: 10px !important; top: auto !important; width: auto; transform: none; bottom: 70px; }
+      .menu { right: 10px; }
+      .remote { width: calc(100% - 20px); bottom: 10px; }
+      .card { padding: 10px 12px 2px; }
+      .status { top: 10px; }
+    }
+  </style>
+</head>
+<body>
+<main>
+  <div class="head">
+    <div class="subject">해부생리학 순환계</div>
+    <h1>심장의 방과 판막</h1>
+    <div class="goal">네 방과 판막, 관상동맥이 어디 있는지 돌려 보며 찾아보세요.</div>
+  </div>
+
+  <div class="stage" id="stage">
+    <canvas id="c" aria-label="돌려 볼 수 있는 심장 3D 모형. 끌어서 돌리고, 누르면 그 부분 이름이 나옴"></canvas>
+    <canvas id="flow" aria-hidden="true"></canvas>
+    <div class="hint" id="hint">궁금한 곳을 눌러 보세요.</div>
+    <div class="tip" id="tip"></div>
+
+    <div class="status dk" id="status"><span id="statusText"></span><button type="button" id="statusBack">전체 보기</button></div>
+
+    <div class="card dk" id="card" role="dialog" aria-label="고른 부분">
+      <button type="button" class="x" id="cardX" aria-label="닫기">×</button>
+      <div class="n"><span id="cName"></span><span class="en" id="cEn"></span></div>
+      <div class="d" id="cDesc"></div>
+      <div class="acts">
+        <button type="button" id="aOnly"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2.5"/></svg><span>이것만 보기</span></button>
+        <button type="button" id="aHide"><svg viewBox="0 0 24 24"><path d="M3 12s3.5-6 9-6 9 6 9 6-3.5 6-9 6-9-6-9-6z"/><path d="M4 4l16 16"/></svg><span>숨기기</span></button>
+      </div>
+    </div>
+
+    <div class="menu dk" id="menu" role="menu">
+      <button type="button" role="menuitemcheckbox" id="mValves" aria-pressed="false">판막만 보기<i></i></button>
+      <button type="button" role="menuitemcheckbox" id="mFlow" aria-pressed="false">피의 흐름<i></i></button>
+      <button type="button" role="menuitemcheckbox" id="mBeat" aria-pressed="false">심장 박동<i></i></button>
+    </div>
+
+    <div class="ecg dk" id="ecg">
+      <div class="row"><span>심전도 <b id="phase">이완기</b></span><label>분당 <span id="bpmOut">60</span>회 <input type="range" id="bpm" min="30" max="120" step="5" value="60" aria-label="분당 맥박 수" /></label></div>
+      <canvas id="ecgC"></canvas>
+    </div>
+
+    <div class="remote dk" id="remote">
+      <label class="sl">분해 <input type="range" id="exp" min="0" max="100" step="1" value="0" aria-label="분해" /></label>
+      <span class="div"></span>
+      <button type="button" class="ic" id="resetBtn" aria-label="처음으로" title="처음으로" hidden><svg viewBox="0 0 24 24"><path d="M4 11l8-7 8 7v9H4z"/></svg></button>
+      <button type="button" class="ic" id="moreBtn" aria-label="더 보기" aria-expanded="false"><svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.2"/><circle cx="12" cy="12" r="1.2"/><circle cx="19" cy="12" r="1.2"/></svg>더 보기</button>
+    </div>
+    <div class="nogl" id="nogl">이 브라우저에서는 3D 모형을 볼 수 없어요. 다른 브라우저로 열어 주세요.</div>
+  </div>
+
+  <div class="below">
+    <div>
+      <div class="sec-title">해 볼 것</div>
+      <div class="mission" data-m="valves"><span class="mark"></span><span>판막 네 개를 모두 찾아 눌러 보기</span></div>
+      <div class="mission" data-m="out"><span class="mark"></span><span>우심실과 좌심실에서 나가는 큰 혈관을 하나씩 눌러 보기</span></div>
+    </div>
+    <div>
+      <p class="note">파란 화살표는 산소가 적은 피, 빨간 화살표는 산소가 많은 피예요. 심실 벽은 실제 두께에 맞춰 다시 만든 모양이에요.</p>
+      <p class="foot">원본 모형: BodyParts3D, &copy; The Database Center for Life Science licensed under CC Attribution 4.0 International. 원본을 다듬고 심실 벽과 우리말 이름을 더했어요.</p>
+    </div>
+  </div>
+</main>
+
+<script>
+(function () {
+  var META = __META__;
+  var B64 = "__B64__";
+
+  var COLORS = {
+    '우심방': [0.52, 0.22, 0.25], '우심실': [0.60, 0.25, 0.22], '좌심방': [0.55, 0.23, 0.24], '좌심실': [0.64, 0.27, 0.22],
+    'valve': [0.92, 0.86, 0.80], 'papillary': [0.60, 0.24, 0.20], 'cartery': [0.70, 0.14, 0.12], 'cvein': [0.32, 0.17, 0.30],
+    '대동맥': [0.90, 0.74, 0.70], '폐동맥줄기': [0.86, 0.68, 0.66], '상대정맥': [0.38, 0.22, 0.34], '하대정맥': [0.38, 0.22, 0.34]
+  };
+  var INFO = {
+    '우심방': ['Right atrium', '온몸을 돈 피가 대정맥으로 들어오는 방이에요.'],
+    '우심실': ['Right ventricle', '피를 폐동맥으로 보내 폐로 가게 해요.'],
+    '좌심방': ['Left atrium', '폐에서 돌아온 피가 폐정맥으로 들어오는 방이에요.'],
+    '좌심실': ['Left ventricle', '피를 대동맥으로 보내 온몸으로 가게 해요. 벽이 가장 두꺼워요.'],
+    '삼첨판': ['Tricuspid valve', '우심방과 우심실 사이 판막이에요. 판막엽이 셋이에요.'],
+    '승모판': ['Mitral valve', '좌심방과 좌심실 사이 판막이에요. 판막엽이 둘이에요.'],
+    '대동맥판': ['Aortic valve', '좌심실과 대동맥 사이 반달판막이에요.'],
+    '폐동맥판': ['Pulmonary valve', '우심실과 폐동맥 사이 반달판막이에요.'],
+    '대동맥': ['Aorta', '좌심실에서 나와 온몸으로 피를 보내요.'],
+    '폐동맥줄기': ['Pulmonary trunk', '우심실에서 나와 폐로 피를 보내요.'],
+    '상대정맥': ['Superior vena cava', '위쪽 몸의 피를 우심방으로 모아요.'],
+    '하대정맥': ['Inferior vena cava', '아래쪽 몸의 피를 우심방으로 모아요.'],
+    '좌관상동맥 주간': ['Left main coronary artery', '대동맥 뿌리에서 나와 좌전하행지와 회선지로 갈라져요.'],
+    '좌전하행지': ['Left anterior descending artery', '앞쪽 심실사이고랑을 따라 내려가며 심실 앞벽에 피를 줘요.'],
+    '회선지': ['Circumflex artery', '방실고랑을 따라 왼쪽 뒤로 돌며 좌심실 옆벽에 피를 줘요.'],
+    '우관상동맥': ['Right coronary artery', '오른쪽 방실고랑을 따라 돌며 우심방과 우심실에 피를 줘요.'],
+    '후하행지': ['Posterior descending artery', '뒤쪽 심실사이고랑을 따라 내려가요.'],
+    '우변연지': ['Right marginal artery', '우심실 가장자리를 따라 내려가요.'],
+    '원뿔동맥': ['Conus artery', '폐동맥으로 이어지는 우심실 위쪽에 피를 줘요.'],
+    '관상정맥동': ['Coronary sinus', '심장 근육의 정맥 피를 모아 우심방으로 보내요.'],
+    '대심장정맥': ['Great cardiac vein', '심장 앞쪽 정맥 피를 관상정맥동으로 모아요.'],
+    '소심장정맥': ['Small cardiac vein', '심장 오른쪽 정맥 피를 관상정맥동으로 모아요.'],
+    '우변연정맥': ['Right marginal vein', '우심실 가장자리의 정맥 피를 모아요.'],
+    '우심실 유두근': ['Papillary muscles', '힘줄끈으로 삼첨판을 붙잡아 피가 거꾸로 가지 않게 해요.'],
+    '좌심실 유두근': ['Papillary muscles', '힘줄끈으로 승모판을 붙잡아 피가 거꾸로 가지 않게 해요.']
+  };
+  function colorOf(m) { return COLORS[m.n] || COLORS[m.g] || [0.6, 0.6, 0.6]; }
+  function groupOf(m) { if (m.g === 'room') return (m.n === '우심방' || m.n === '좌심방') ? 'atrium' : 'ventricle'; return m.g; }
+
+  // --- 데이터 풀기 ---
+  var bin = atob(B64), buf = new ArrayBuffer(bin.length), u8 = new Uint8Array(buf);
+  for (var i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
+  var parts = META.parts.map(function (m, k) {
+    var q = new Uint16Array(buf, m.vo, m.vc * 3), pos = new Float32Array(m.vc * 3);
+    for (var j = 0; j < m.vc; j++) {
+      pos[j * 3] = q[j * 3] / 65535 * META.span + META.min[0];
+      pos[j * 3 + 1] = q[j * 3 + 2] / 65535 * META.span + META.min[2];
+      pos[j * 3 + 2] = -(q[j * 3 + 1] / 65535 * META.span + META.min[1]);
+    }
+    return { m: m, k: k, group: groupOf(m), pos: pos, idx: new Uint16Array(buf, m.io, m.ic) };
+  });
+  var lo = [1e9, 1e9, 1e9], hi = [-1e9, -1e9, -1e9];
+  parts.forEach(function (p) { for (var j = 0; j < p.pos.length; j += 3) for (var a = 0; a < 3; a++) { var v = p.pos[j + a]; if (v < lo[a]) lo[a] = v; if (v > hi[a]) hi[a] = v; } });
+  var ctr = [(lo[0] + hi[0]) / 2, (lo[1] + hi[1]) / 2, (lo[2] + hi[2]) / 2];
+  var ext = Math.max(hi[0] - lo[0], hi[1] - lo[1], hi[2] - lo[2]);
+  var byName = {};
+  parts.forEach(function (p) {
+    var P = p.pos, I = p.idx;
+    for (var j = 0; j < P.length; j += 3) for (var a = 0; a < 3; a++) P[j + a] = (P[j + a] - ctr[a]) * 2 / ext;
+    var n = new Float32Array(P.length);
+    for (var t = 0; t < I.length; t += 3) {
+      var a0 = I[t] * 3, b0 = I[t + 1] * 3, c0 = I[t + 2] * 3;
+      var ux = P[b0] - P[a0], uy = P[b0 + 1] - P[a0 + 1], uz = P[b0 + 2] - P[a0 + 2];
+      var vx = P[c0] - P[a0], vy = P[c0 + 1] - P[a0 + 1], vz = P[c0 + 2] - P[a0 + 2];
+      var nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx;
+      n[a0] += nx; n[a0 + 1] += ny; n[a0 + 2] += nz; n[b0] += nx; n[b0 + 1] += ny; n[b0 + 2] += nz; n[c0] += nx; n[c0 + 1] += ny; n[c0 + 2] += nz;
+    }
+    p.nrm = n;
+    var cx = 0, cy = 0, cz = 0, m3 = P.length / 3;
+    for (var q = 0; q < P.length; q += 3) { cx += P[q]; cy += P[q + 1]; cz += P[q + 2]; }
+    p.cen = [cx / m3, cy / m3, cz / m3];
+    (byName[p.m.n] = byName[p.m.n] || []).push(p);
+  });
+  var nameCen = {};
+  Object.keys(byName).forEach(function (nm) {
+    var s = [0, 0, 0], w = 0;
+    byName[nm].forEach(function (p) { var k = p.pos.length / 3; s[0] += p.cen[0] * k; s[1] += p.cen[1] * k; s[2] += p.cen[2] * k; w += k; });
+    nameCen[nm] = [s[0] / w, s[1] / w, s[2] / w];
+  });
+  // 분해(같은 이름은 한 덩어리): 네 방은 서로 다른 쪽, 판막은 가운데, 큰 혈관 위, 관상혈관은 바깥으로
+  var MOVE = {
+    '우심방': [-0.55, 0.25, 0.05], '좌심방': [0.30, 0.30, -0.55], '우심실': [-0.20, -0.40, 0.55], '좌심실': [0.55, -0.40, -0.10],
+    '우심실 유두근': [-0.12, -0.24, 0.33], '좌심실 유두근': [0.33, -0.24, -0.06],
+    '삼첨판': [-0.20, -0.05, 0.15], '승모판': [0.20, -0.05, -0.15], '대동맥판': [0.08, 0.18, -0.02], '폐동맥판': [-0.05, 0.22, 0.25],
+    '대동맥': [0.25, 0.70, -0.20], '폐동맥줄기': [-0.15, 0.55, 0.55], '상대정맥': [-0.70, 0.60, 0.05], '하대정맥': [-0.70, -0.40, 0.05]
+  };
+  parts.forEach(function (p) {
+    p.dir = (p.group === 'cartery' || p.group === 'cvein') ? [p.cen[0] * 0.55, p.cen[1] * 0.55, p.cen[2] * 0.55] : (MOVE[p.m.n] || [0, 0, 0]);
+    if (p.group === 'atrium') { p.beat = 'a'; p.sc = nameCen[p.m.n]; }
+    else if (p.group === 'ventricle' || p.group === 'papillary') { p.beat = 'v'; p.sc = nameCen[p.m.n.indexOf('우심실') === 0 ? '우심실' : (p.m.n.indexOf('좌심실') === 0 ? '좌심실' : p.m.n)]; }
+    else if (p.group === 'cartery' || p.group === 'cvein') { p.beat = 'c'; p.sc = [0, -0.1, 0]; }
+    else { p.beat = ''; p.sc = [0, 0, 0]; }
+  });
+
+  // --- 상태 ---
+  var hidden = {}, only = null, valves = false, exp = 0, expV = 0;
+  var selected = null, hover = null, flash = null;
+  var cam = { yaw: 0, pitch: 0.12, dist: 3.9, fx: 0, fy: -0.06, fz: 0 };
+  var camT = { yaw: 0, pitch: 0.12, dist: 3.9, fx: 0, fy: -0.06, fz: 0 };
+  var flowOn = false, beatOn = false, bpm = 60, beatT0 = performance.now();
+  var prevOnly = null; // 「이것만 보기」 전 상태(돌아가기)
+
+  function visible(p) {
+    if (only) return p.m.n === only;
+    if (valves) return p.group === 'valve';
+    return !hidden[p.m.n];
+  }
+  function changed() { return !!only || valves || exp > 0 || Object.keys(hidden).length > 0 || flowOn || beatOn; }
+  function offsetOf(p) { return [p.dir[0] * expV, p.dir[1] * expV, p.dir[2] * expV]; }
+
+  // 박동
+  function beatPhase(now) { return ((now - beatT0) / 1000 * bpm / 60) % 1; }
+  function bump(x, a, b) { if (x < a || x > b) return 0; return Math.sin((x - a) / (b - a) * Math.PI); }
+  function contraction(ph) { return { a: bump(ph, 0.10, 0.26), v: bump(ph, 0.24, 0.58) }; }
+  function ecgAt(ph) { function g(x, m, s) { return Math.exp(-((x - m) * (x - m)) / (2 * s * s)); } return 0.12 * g(ph, 0.10, 0.025) - 0.12 * g(ph, 0.215, 0.006) + 1.0 * g(ph, 0.235, 0.008) - 0.25 * g(ph, 0.255, 0.008) + 0.3 * g(ph, 0.45, 0.04); }
+  function phaseName(ph) { return ph < 0.10 ? '이완기' : ph < 0.24 ? '심방 수축기' : ph < 0.58 ? '심실 수축기' : '이완기'; }
+
+  // --- WebGL ---
+  var stage = document.getElementById('stage'), canvas = document.getElementById('c');
+  var gl = null;
+  try { gl = canvas.getContext('webgl', { antialias: true, alpha: true, premultipliedAlpha: false }); } catch (e) { gl = null; }
+  if (!gl) { document.getElementById('nogl').style.display = 'flex'; return; }
+  var VS = 'attribute vec3 aP; attribute vec3 aN; uniform mat4 uMV; uniform mat4 uPr; uniform vec3 uOff; uniform vec3 uSC; uniform float uS;' +
+    'varying vec3 vN; varying vec3 vV; varying vec3 vO;' +
+    'void main(){ vO = aP; vec3 q = uSC + (aP - uSC) * uS; vec4 p = uMV * vec4(q + uOff, 1.0); vV = p.xyz; vN = mat3(uMV) * aN; gl_Position = uPr * p; }';
+  var FS = 'precision mediump float; varying vec3 vN; varying vec3 vV; varying vec3 vO;' +
+    'uniform vec3 uC; uniform float uPick; uniform float uSel; uniform vec3 uSelC; uniform float uHov; uniform float uSpec;' +
+    'float h(vec3 p){ return fract(sin(dot(p, vec3(127.1, 311.7, 74.7))) * 43758.5453); }' +
+    'float vn(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);' +
+    ' return mix(mix(mix(h(i), h(i + vec3(1,0,0)), f.x), mix(h(i + vec3(0,1,0)), h(i + vec3(1,1,0)), f.x), f.y),' +
+    '            mix(mix(h(i + vec3(0,0,1)), h(i + vec3(1,0,1)), f.x), mix(h(i + vec3(0,1,1)), h(i + vec3(1,1,1)), f.x), f.y), f.z); }' +
+    'void main(){ if (uPick > 0.5) { gl_FragColor = vec4(uC, 1.0); return; }' +
+    ' vec3 n = normalize(vN); vec3 v = normalize(-vV); if (dot(n, v) < 0.0) n = -n;' +
+    ' float g = vn(vO * 22.0) * 0.6 + vn(vO * 61.0) * 0.4; vec3 base = uC * (0.86 + 0.26 * g);' +
+    ' vec3 l1 = normalize(vec3(-0.45, 0.75, 0.55)); vec3 l2 = normalize(vec3(0.6, -0.15, 0.6));' +
+    ' float d = max(dot(n, l1), 0.0) * 0.78 + max(dot(n, l2), 0.0) * 0.28;' +
+    ' vec3 amb = mix(vec3(0.16, 0.13, 0.14), vec3(0.40, 0.38, 0.40), n.y * 0.5 + 0.5);' +
+    ' float sp = pow(max(dot(n, normalize(l1 + v)), 0.0), 60.0) * uSpec + pow(max(dot(n, normalize(l2 + v)), 0.0), 30.0) * uSpec * 0.35;' +
+    ' float rim = pow(1.0 - max(dot(n, v), 0.0), 3.0);' +
+    ' vec3 col = base * (amb + d * 1.1) + vec3(sp) + vec3(0.55, 0.62, 0.75) * rim * 0.22;' +
+    ' col = mix(col, uSelC * (0.55 + 0.5 * d), uSel * 0.28) + uSelC * rim * uSel * 0.55;' +
+    ' col += vec3(0.10, 0.09, 0.07) * uHov + vec3(1.0, 0.85, 0.5) * rim * uHov * 0.5;' +
+    ' gl_FragColor = vec4(pow(col, vec3(0.92)), 1.0); }';
+  function sh(type, src) { var s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s); return s; }
+  var prog = gl.createProgram();
+  gl.attachShader(prog, sh(gl.VERTEX_SHADER, VS)); gl.attachShader(prog, sh(gl.FRAGMENT_SHADER, FS)); gl.linkProgram(prog); gl.useProgram(prog);
+  var U = {};
+  ['uMV', 'uPr', 'uC', 'uPick', 'uSel', 'uSelC', 'uHov', 'uSpec', 'uOff', 'uSC', 'uS'].forEach(function (k) { U[k] = gl.getUniformLocation(prog, k); });
+  var aP = gl.getAttribLocation(prog, 'aP'), aN = gl.getAttribLocation(prog, 'aN');
+  parts.forEach(function (p) {
+    p.vb = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, p.vb); gl.bufferData(gl.ARRAY_BUFFER, p.pos, gl.STATIC_DRAW);
+    p.nb = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, p.nb); gl.bufferData(gl.ARRAY_BUFFER, p.nrm, gl.STATIC_DRAW);
+    p.ib = gl.createBuffer(); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, p.ib); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, new Uint16Array(p.idx), gl.STATIC_DRAW);
+  });
+  gl.enableVertexAttribArray(aP); gl.enableVertexAttribArray(aN);
+  var pickFb = gl.createFramebuffer(), pickTex = gl.createTexture(), pickRb = gl.createRenderbuffer(), pickW = 0, pickH = 0;
+  function sizePick(w, h) {
+    if (w === pickW && h === pickH) return; pickW = w; pickH = h;
+    gl.bindTexture(gl.TEXTURE_2D, pickTex); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, w, h, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST);
+    gl.bindRenderbuffer(gl.RENDERBUFFER, pickRb); gl.renderbufferStorage(gl.RENDERBUFFER, gl.DEPTH_COMPONENT16, w, h);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, pickFb);
+    gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, pickTex, 0);
+    gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.RENDERBUFFER, pickRb);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+  }
+
+  // --- 행렬 ---
+  function mul(a, b) { var o = new Float32Array(16); for (var r = 0; r < 4; r++) for (var c = 0; c < 4; c++) { var s = 0; for (var k = 0; k < 4; k++) s += a[k * 4 + r] * b[c * 4 + k]; o[c * 4 + r] = s; } return o; }
+  function rotX(t) { var c = Math.cos(t), s = Math.sin(t); return new Float32Array([1,0,0,0, 0,c,s,0, 0,-s,c,0, 0,0,0,1]); }
+  function rotY(t) { var c = Math.cos(t), s = Math.sin(t); return new Float32Array([c,0,-s,0, 0,1,0,0, s,0,c,0, 0,0,0,1]); }
+  function move(x, y, z) { return new Float32Array([1,0,0,0, 0,1,0,0, 0,0,1,0, x,y,z,1]); }
+  function persp(fov, asp, n, f) { var t = 1 / Math.tan(fov / 2); return new Float32Array([t/asp,0,0,0, 0,t,0,0, 0,0,(f+n)/(n-f),-1, 0,0,2*f*n/(n-f),0]); }
+  var W = 1, H = 1, dpr = 1, MV = null, PR = null;
+  function mats() {
+    var fit = Math.max(1, 0.95 / (W / H));
+    var lift = W / H < 0.8 ? 0.42 * cam.dist / 3.9 : 0; // 세로로 긴 화면(폰): 아래 시트에 가리지 않게 모형을 위로
+    MV = mul(move(0, lift, -cam.dist * fit), mul(rotX(cam.pitch), mul(rotY(cam.yaw), move(-cam.fx, -cam.fy, -cam.fz))));
+    PR = persp(0.6, W / H, 0.05, 30);
+  }
+  function project(v) {
+    var x = v[0], y = v[1], z = v[2];
+    var e = [MV[0]*x + MV[4]*y + MV[8]*z + MV[12], MV[1]*x + MV[5]*y + MV[9]*z + MV[13], MV[2]*x + MV[6]*y + MV[10]*z + MV[14]];
+    var cw = -e[2]; if (cw <= 0.01) return null;
+    return [(PR[0] * e[0] / cw * 0.5 + 0.5) * W / dpr, (0.5 - PR[5] * e[1] / cw * 0.5) * H / dpr];
+  }
+
+  // --- 그리기 ---
+  var contr = { a: 0, v: 0 };
+  function drawScene(pickMode) {
+    gl.uniformMatrix4fv(U.uMV, false, MV); gl.uniformMatrix4fv(U.uPr, false, PR);
+    gl.uniform1f(U.uPick, pickMode ? 1 : 0);
+    gl.enable(gl.DEPTH_TEST); gl.disable(gl.CULL_FACE); gl.disable(gl.BLEND);
+    parts.forEach(function (p) {
+      if (!visible(p)) return;
+      var c = pickMode ? [((p.k + 1) & 255) / 255, ((p.k + 1) >> 8) / 255, 0] : colorOf(p.m), o = offsetOf(p);
+      var s = p.beat === 'a' ? 1 - 0.09 * contr.a : p.beat === 'v' ? 1 - 0.10 * contr.v : p.beat === 'c' ? 1 - 0.035 * contr.v : 1;
+      gl.uniform3fv(U.uC, c); gl.uniform3f(U.uOff, o[0], o[1], o[2]);
+      gl.uniform3f(U.uSC, p.sc[0], p.sc[1], p.sc[2]); gl.uniform1f(U.uS, s);
+      var fl = flash && flash.nm === p.m.n;
+      gl.uniform1f(U.uSel, !pickMode && ((selected === p.m.n && !only) || fl) ? 1 : 0);
+      gl.uniform3fv(U.uSelC, fl ? flash.c : [1.0, 0.72, 0.25]);
+      gl.uniform1f(U.uHov, !pickMode && hover === p.m.n && selected !== p.m.n ? 1 : 0);
+      gl.uniform1f(U.uSpec, p.group === 'valve' ? 0.25 : (p.group === 'vessel' ? 0.3 : 0.45));
+      gl.bindBuffer(gl.ARRAY_BUFFER, p.vb); gl.vertexAttribPointer(aP, 3, gl.FLOAT, false, 0, 0);
+      gl.bindBuffer(gl.ARRAY_BUFFER, p.nb); gl.vertexAttribPointer(aN, 3, gl.FLOAT, false, 0, 0);
+      gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, p.ib); gl.drawElements(gl.TRIANGLES, p.idx.length, gl.UNSIGNED_SHORT, 0);
+    });
+  }
+  function pickAt(x, y) {
+    mats(); sizePick(W, H); gl.bindFramebuffer(gl.FRAMEBUFFER, pickFb);
+    gl.viewport(0, 0, W, H); gl.clearColor(0, 0, 0, 1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+    drawScene(true);
+    var px = new Uint8Array(4);
+    gl.readPixels(Math.round(x * dpr), H - 1 - Math.round(y * dpr), 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+    var id = px[0] + px[1] * 256 - 1;
+    return id >= 0 && id < parts.length ? parts[id] : null;
+  }
+
+  // 피 흐름(겹침 그림)
+  var flowC = document.getElementById('flow'), fctx = flowC.getContext('2d');
+  var PATHS = [
+    { c: '#4C6EF5', nodes: ['상대정맥', '우심방', '삼첨판', '우심실', '폐동맥판', '폐동맥줄기'] },
+    { c: '#4C6EF5', nodes: ['하대정맥', '우심방'] },
+    { c: '#FA5252', nodes: ['좌심방', '승모판', '좌심실', '대동맥판', '대동맥'] }
+  ];
+  function nodePos(nm) { var c = nameCen[nm], o = offsetOf(byName[nm][0]); return [c[0] + o[0], c[1] + o[1], c[2] + o[2]]; }
+  function drawFlow(now) {
+    fctx.setTransform(dpr, 0, 0, dpr, 0, 0); fctx.clearRect(0, 0, W, H);
+    if (!flowOn || only) return;
+    var speed = (beatOn ? bpm / 60 : 0.8) * 0.18;
+    PATHS.forEach(function (P) {
+      var pts = []; P.nodes.forEach(function (nm) { if (byName[nm]) pts.push(nodePos(nm)); });
+      var seg = [], total = 0;
+      for (var i = 0; i < pts.length - 1; i++) { var l = Math.hypot(pts[i + 1][0] - pts[i][0], pts[i + 1][1] - pts[i][1], pts[i + 1][2] - pts[i][2]); seg.push(l); total += l; }
+      function at(u) { var d = u * total; for (var i = 0; i < seg.length; i++) { if (d <= seg[i] || i === seg.length - 1) { var t = Math.min(1, d / seg[i]); return [pts[i][0] + (pts[i + 1][0] - pts[i][0]) * t, pts[i][1] + (pts[i + 1][1] - pts[i][1]) * t, pts[i][2] + (pts[i + 1][2] - pts[i][2]) * t]; } d -= seg[i]; } return pts[pts.length - 1]; }
+      fctx.strokeStyle = P.c; fctx.globalAlpha = 0.4; fctx.lineWidth = 3; fctx.beginPath();
+      for (var s = 0; s <= 40; s++) { var q = project(at(s / 40)); if (!q) continue; if (s === 0) fctx.moveTo(q[0], q[1]); else fctx.lineTo(q[0], q[1]); }
+      fctx.stroke(); fctx.globalAlpha = 1;
+      var n = Math.max(3, Math.round(total * 9));
+      for (var k = 0; k < n; k++) {
+        var u = ((now / 1000) * speed / total + k / n) % 1;
+        var a = project(at(u)), b = project(at(Math.min(1, u + 0.02)));
+        if (!a || !b) continue;
+        var ang = Math.atan2(b[1] - a[1], b[0] - a[0]);
+        fctx.save(); fctx.translate(a[0], a[1]); fctx.rotate(ang); fctx.fillStyle = P.c;
+        fctx.beginPath(); fctx.moveTo(8, 0); fctx.lineTo(-5, -5); fctx.lineTo(-2, 0); fctx.lineTo(-5, 5); fctx.closePath(); fctx.fill(); fctx.restore();
+      }
+    });
+  }
+  // 심전도
+  var ecgEl = document.getElementById('ecg'), ecgC = document.getElementById('ecgC'), ectx = ecgC.getContext('2d');
+  function drawEcg(now) {
+    if (!beatOn) return;
+    var r = ecgC.getBoundingClientRect(), w = Math.round(r.width * dpr), h = Math.round(r.height * dpr);
+    if (!w || !h) return;
+    if (ecgC.width !== w || ecgC.height !== h) { ecgC.width = w; ecgC.height = h; }
+    ectx.clearRect(0, 0, w, h);
+    var secs = 3, ph = beatPhase(now);
+    ectx.strokeStyle = '#E5E7EB'; ectx.lineWidth = 1.5 * dpr; ectx.beginPath();
+    for (var x = 0; x <= w; x += 2) {
+      var p = ((ph - (1 - x / w) * secs * bpm / 60) % 1 + 1) % 1, y = h * 0.7 - ecgAt(p) * h * 0.6;
+      if (x === 0) ectx.moveTo(x, y); else ectx.lineTo(x, y);
+    }
+    ectx.stroke();
+    ectx.fillStyle = '#F08C4A'; ectx.beginPath(); ectx.arc(w - 3 * dpr, h * 0.7 - ecgAt(ph) * h * 0.6, 3 * dpr, 0, Math.PI * 2); ectx.fill();
+    document.getElementById('phase').textContent = phaseName(ph);
+  }
+
+  var raf = 0;
+  function frame(now) {
+    raf = 0;
+    var anim = false;
+    ['yaw', 'pitch', 'dist', 'fx', 'fy', 'fz'].forEach(function (k) { var d = camT[k] - cam[k]; if (Math.abs(d) > 1e-4) { cam[k] += d * 0.16; anim = true; } else cam[k] = camT[k]; });
+    var de = exp - expV; if (Math.abs(de) > 1e-4) { expV += de * 0.2; anim = true; } else expV = exp;
+    contr = beatOn ? contraction(beatPhase(now)) : { a: 0, v: 0 };
+    if (flash && now > flash.until) flash = null;
+    mats();
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+    gl.viewport(0, 0, W, H); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+    drawScene(false); drawFlow(now); drawEcg(now);
+    if (anim || beatOn || flowOn || flash) draw();
+  }
+  function draw() { if (!raf) raf = requestAnimationFrame(frame); }
+  function resize() {
+    var r = canvas.getBoundingClientRect(); dpr = Math.min(window.devicePixelRatio || 1, 2);
+    W = Math.max(1, Math.round(r.width * dpr)); H = Math.max(1, Math.round(r.height * dpr));
+    if (canvas.width !== W || canvas.height !== H) { canvas.width = W; canvas.height = H; flowC.width = W; flowC.height = H; }
+    draw();
+  }
+
+  // --- 카드, 상태, 리모컨 ---
+  var card = document.getElementById('card'), tip = document.getElementById('tip'), seen = {};
+  var narrow = function () { return stage.clientWidth <= 760; };
+  function openCard(nm, x, y) {
+    selected = nm; closeMenu();
+    if (!nm) { card.style.display = 'none'; draw(); return; }
+    seen[nm] = true; updateMissions();
+    var info = INFO[nm] || ['', ''];
+    document.getElementById('cName').textContent = nm;
+    document.getElementById('cEn').textContent = info[0];
+    document.getElementById('cDesc').textContent = info[1];
+    document.getElementById('aOnly').querySelector('span').textContent = only === nm ? '전체 보기' : '이것만 보기';
+    card.style.display = 'block';
+    if (!narrow()) {
+      var sw = stage.clientWidth, shh = stage.clientHeight, cw = card.offsetWidth, ch = card.offsetHeight;
+      var left = x + 18; if (left + cw > sw - 12) left = x - cw - 18;
+      card.style.left = Math.max(12, Math.min(sw - cw - 12, left)) + 'px';
+      card.style.top = Math.max(64, Math.min(shh - ch - 76, y - ch / 2)) + 'px';
+    }
+    draw();
+  }
+  function syncUI() {
+    document.getElementById('resetBtn').hidden = !changed();
+    var st = document.getElementById('status');
+    document.getElementById('statusText').textContent = only ? only + '만 보는 중' : (valves ? '판막만 보는 중' : '');
+    st.classList.toggle('on', !!(only || valves));
+    function m(id, on) { document.getElementById(id).setAttribute('aria-pressed', on ? 'true' : 'false'); }
+    m('mValves', valves); m('mFlow', flowOn); m('mBeat', beatOn);
+    ecgEl.classList.toggle('on', beatOn);
+    document.getElementById('exp').value = Math.round(exp / 1.1 * 100);
+  }
+  function focusOn(nm) {
+    if (!nm) { camT.fx = 0; camT.fz = 0; camT.fy = valves ? 0.25 : -0.06; camT.dist = (valves ? 2.2 : 3.9) * (1 + exp * 0.85); return; }
+    var c = nameCen[nm], o = offsetOf(byName[nm][0]), lo3 = [1e9, 1e9, 1e9], hi3 = [-1e9, -1e9, -1e9];
+    byName[nm].forEach(function (p) { for (var j = 0; j < p.pos.length; j += 3) for (var a = 0; a < 3; a++) { var v = p.pos[j + a]; if (v < lo3[a]) lo3[a] = v; if (v > hi3[a]) hi3[a] = v; } });
+    camT.fx = c[0] + o[0]; camT.fy = c[1] + o[1]; camT.fz = c[2] + o[2];
+    camT.dist = Math.max(0.9, Math.max(hi3[0] - lo3[0], hi3[1] - lo3[1], hi3[2] - lo3[2]) * 3.2);
+  }
+  function nearYaw() { while (cam.yaw - camT.yaw > Math.PI) cam.yaw -= 2 * Math.PI; while (camT.yaw - cam.yaw > Math.PI) cam.yaw += 2 * Math.PI; }
+  function setOnly(nm) {
+    if (nm) { prevOnly = { yaw: camT.yaw, pitch: camT.pitch }; only = nm; }
+    else { only = null; if (prevOnly) { camT.yaw = prevOnly.yaw; camT.pitch = prevOnly.pitch; } }
+    focusOn(only); syncUI(); draw();
+  }
+  function setValves(on) {
+    valves = on; only = null; selected = null; card.style.display = 'none';
+    if (on) { camT.yaw = 0; camT.pitch = 1.45; seen['판막보기'] = true; } else { camT.yaw = 0; camT.pitch = 0.12; }
+    nearYaw(); focusOn(null); syncUI(); draw();
+  }
+  function resetAll() {
+    hidden = {}; only = null; valves = false; exp = 0; flowOn = false; beatOn = false; selected = null; card.style.display = 'none'; closeMenu();
+    camT.yaw = 0; camT.pitch = 0.12; nearYaw(); focusOn(null); syncUI(); draw();
+  }
+  document.getElementById('aOnly').addEventListener('click', function () { var nm = selected; setOnly(only === nm ? null : nm); openCard(only ? nm : null); });
+  document.getElementById('aHide').addEventListener('click', function () { var nm = selected; if (only === nm) only = null; hidden[nm] = true; openCard(null); focusOn(only); syncUI(); });
+  document.getElementById('cardX').addEventListener('click', function () { openCard(null); });
+  document.getElementById('statusBack').addEventListener('click', function () { if (only) setOnly(null); else setValves(false); openCard(null); });
+  document.getElementById('resetBtn').addEventListener('click', resetAll);
+  var menu = document.getElementById('menu'), moreBtn = document.getElementById('moreBtn');
+  function closeMenu() { menu.classList.remove('on'); moreBtn.setAttribute('aria-expanded', 'false'); }
+  moreBtn.addEventListener('click', function () { var on = !menu.classList.contains('on'); if (on) { card.style.display = 'none'; selected = null; draw(); } menu.classList.toggle('on', on); moreBtn.setAttribute('aria-expanded', on ? 'true' : 'false'); });
+  document.getElementById('mValves').addEventListener('click', function () { setValves(!valves); closeMenu(); });
+  document.getElementById('mFlow').addEventListener('click', function () { flowOn = !flowOn; syncUI(); closeMenu(); draw(); });
+  document.getElementById('mBeat').addEventListener('click', function () { beatOn = !beatOn; if (beatOn) beatT0 = performance.now(); syncUI(); closeMenu(); draw(); });
+  document.getElementById('bpm').addEventListener('input', function (e) { var ph = beatPhase(performance.now()); bpm = Number(e.target.value); beatT0 = performance.now() - ph * 60000 / bpm; document.getElementById('bpmOut').textContent = bpm; });
+  document.getElementById('exp').addEventListener('input', function (e) { exp = Number(e.target.value) / 100 * 1.1; focusOn(only); syncUI(); draw(); });
+
+  function updateMissions() {
+    var done = { valves: seen['삼첨판'] && seen['승모판'] && seen['대동맥판'] && seen['폐동맥판'], out: seen['폐동맥줄기'] && seen['대동맥'] };
+    document.querySelectorAll('.mission').forEach(function (el) { el.classList.toggle('done', !!done[el.getAttribute('data-m')]); });
+  }
+
+  // --- 손짓 ---
+  var hint = document.getElementById('hint');
+  var ptrs = {}, downAt = null, moved = 0, pinch0 = 0, dist0 = 0, lastTap = { t: 0, nm: undefined }, hoverTimer = 0;
+  canvas.addEventListener('pointerdown', function (e) {
+    hint.classList.add('off'); closeMenu();
+    canvas.setPointerCapture(e.pointerId); ptrs[e.pointerId] = { x: e.clientX, y: e.clientY };
+    var ids = Object.keys(ptrs);
+    if (ids.length === 1) { downAt = { x: e.clientX, y: e.clientY }; moved = 0; }
+    if (ids.length === 2) { var a = ptrs[ids[0]], b = ptrs[ids[1]]; pinch0 = Math.hypot(a.x - b.x, a.y - b.y); dist0 = camT.dist; moved = 99; }
+  });
+  canvas.addEventListener('pointermove', function (e) {
+    if (!ptrs[e.pointerId]) {
+      if (e.pointerType === 'mouse' && !hoverTimer) {
+        hoverTimer = setTimeout(function () {
+          hoverTimer = 0;
+          var r = canvas.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top, p = pickAt(x, y), nm = p ? p.m.n : null;
+          if (nm !== hover) { hover = nm; draw(); }
+          canvas.classList.toggle('over', !!nm);
+          if (nm) { tip.textContent = nm; tip.style.display = 'block'; tip.style.left = (x + 14) + 'px'; tip.style.top = (y + 12) + 'px'; } else tip.style.display = 'none';
+        }, 40);
+      }
+      return;
+    }
+    var prev = ptrs[e.pointerId], dx = e.clientX - prev.x, dy = e.clientY - prev.y;
+    ptrs[e.pointerId] = { x: e.clientX, y: e.clientY };
+    var ids = Object.keys(ptrs);
+    if (ids.length === 1) {
+      moved += Math.abs(dx) + Math.abs(dy);
+      if (moved > 5) { canvas.classList.add('dragging'); tip.style.display = 'none'; }
+      camT.yaw += dx * 0.01; camT.pitch = Math.max(-1.55, Math.min(1.55, camT.pitch + dy * 0.01));
+      cam.yaw = camT.yaw; cam.pitch = camT.pitch; draw();
+    } else if (ids.length === 2) {
+      var a = ptrs[ids[0]], b = ptrs[ids[1]], d = Math.hypot(a.x - b.x, a.y - b.y);
+      if (pinch0 > 0) { camT.dist = Math.max(0.6, Math.min(9, dist0 * pinch0 / d)); draw(); }
+    }
+  });
+  canvas.addEventListener('pointerleave', function () { if (hover) { hover = null; draw(); } tip.style.display = 'none'; });
+  function up(e) {
+    if (!ptrs[e.pointerId]) return;
+    delete ptrs[e.pointerId]; canvas.classList.remove('dragging');
+    if (Object.keys(ptrs).length === 0 && downAt && moved < 6) {
+      var r = canvas.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top;
+      var p = pickAt(x, y), nm = p ? p.m.n : null, now = Date.now();
+      var dbl = now - lastTap.t < 350 && lastTap.nm === nm;
+      lastTap = { t: now, nm: nm };
+      if (dbl) { lastTap.t = 0; if (nm) { setOnly(nm); openCard(nm, x, y); } else if (only) { setOnly(null); openCard(null); } }
+      else openCard(nm, x, y);
+    }
+    if (Object.keys(ptrs).length === 0) downAt = null;
+  }
+  canvas.addEventListener('pointerup', up); canvas.addEventListener('pointercancel', up);
+  canvas.addEventListener('wheel', function (e) { e.preventDefault(); hint.classList.add('off'); camT.dist = Math.max(0.6, Math.min(9, camT.dist * Math.exp(e.deltaY * 0.0012))); draw(); }, { passive: false });
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape') { if (menu.classList.contains('on')) closeMenu(); else if (card.style.display === 'block') openCard(null); else if (only) setOnly(null); } });
+
+  if (typeof ResizeObserver === 'function') new ResizeObserver(resize).observe(canvas);
+  window.addEventListener('resize', resize);
+  syncUI(); resize();
+})();
+</script>
+</body>
+</html>

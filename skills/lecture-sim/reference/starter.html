@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<!-- 재료: (쓴 그림과 출처, 찾은 검색어, 못 찾았으면 까닭) -->
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>개념 이름</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard-dynamic-subset.min.css">
+<style>
+  /* 색은 이번 그림에 맞게 바꾼다. 바탕색은 꼭 둔다(어두운 화면에서도 글이 보이게) */
+  :root { --bg: #fbfaf7; --ink: #1d232b; --muted: #59616b; --line: #d9d6cf; }
+  @media (prefers-color-scheme: dark) { :root { --bg: #15181c; --ink: #e8e6e1; --muted: #a3a8ae; --line: #33383e; } }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: var(--bg); color: var(--ink); }
+  body { font-family: "Pretendard", -apple-system, "Apple SD Gothic Neo", "Noto Sans KR", sans-serif; }
+  main { max-width: 1040px; margin: 0 auto; padding: 24px 20px 32px; }
+  h1 { font-size: 24px; margin: 0 0 6px; }
+  .lead { margin: 0 0 16px; color: var(--muted); font-size: 15px; }
+  .figure { width: 100%; }
+  .figure svg { display: block; width: 100%; }
+  @media (max-width: 600px) { main { padding: 16px 14px 24px; } h1 { font-size: 21px; } }
+</style>
+</head>
+<body>
+<main>
+  <h1>개념 이름</h1>
+  <p class="lead">무엇을 보거나 움직여 보라는 해요체 한 문장.</p>
+  <div class="figure" id="figure"><svg id="svg" role="img" aria-label="그림 설명"></svg></div>
+</main>
+<script>
+(() => {
+  // 이 틀은 그림 하나짜리 화면의 시작점일 뿐이다. 나란히 비교, 넘겨 보는 컷, 조작이 필요하면 구성을 장면에 맞게 바꾼다.
+  const NS = 'http://www.w3.org/2000/svg';
+  const fig = document.getElementById('figure');
+  const svg = document.getElementById('svg');
+  const el = (name, attrs, parent) => {
+    const e = document.createElementNS(NS, name);
+    for (const k in attrs) e.setAttribute(k, attrs[k]);
+    (parent || svg).appendChild(e);
+    return e;
+  };
+  // 이름표: <g data-label> 안에 글. fitLabels가 겹침·잘림을 푼다
+  const label = (x, y, text, o = {}) => {
+    const g = el('g', o.chip ? { 'data-label': '', 'data-chip-fill': o.chip } : { 'data-label': '' }, o.parent);
+    const t = el('text', { x, y, 'font-size': o.size || FS, 'text-anchor': o.anchor || 'start', fill: o.fill || 'var(--ink)', 'font-weight': o.weight || 500 }, g);
+    t.textContent = text;
+    return g;
+  };
+  let W = 0, H = 0, FS = 14;
+
+  // 그림 바탕: 받은 그림(교수 자료·공개 그림)을 무대에 맞춰 깔고, 그림 픽셀 좌표 → 무대 좌표 바꾸기를 돌려준다.
+  // src 는 'materials/found02.jpg' 처럼 상대 주소로 두고 마지막에 tools/inline_assets.py 로 파일 안에 넣는다.
+  // natW·natH 는 그림의 실제 픽셀 크기. box 는 무대 안에서 그림이 들어갈 칸(생략하면 무대 전체).
+  // 이름표는 at(그림 x, 그림 y) 로 자리를 바꿔 label() 에 넘긴다: 글자 크기는 화면 기준 FS 그대로라 커지거나 작아지지 않는다.
+  // crop 으로 그림의 일부만 쓸 수 있다: { x, y, w, h } (그림 픽셀). 여러 장면이 한 장에 있는 그림이면 필요한 칸만 잘라 쓴다.
+  const imageBase = (src, natW, natH, box = { x: 0, y: 0, w: W, h: H }, crop = { x: 0, y: 0, w: natW, h: natH }) => {
+    const k = Math.min(box.w / crop.w, box.h / crop.h);
+    const ox = box.x + (box.w - crop.w * k) / 2, oy = box.y + (box.h - crop.h * k) / 2;
+    const clipId = 'clip' + Math.random().toString(36).slice(2, 8);
+    const cp = el('clipPath', { id: clipId }); el('rect', { x: ox, y: oy, width: crop.w * k, height: crop.h * k }, cp);
+    el('image', { href: src, x: ox - crop.x * k, y: oy - crop.y * k, width: natW * k, height: natH * k, 'clip-path': `url(#${clipId})`, preserveAspectRatio: 'none' });
+    const at = (x, y) => [ox + (x - crop.x) * k, oy + (y - crop.y) * k];
+    return { at, scale: k, rect: { x: ox, y: oy, w: crop.w * k, h: crop.h * k } };
+  };
+
+  function draw() {
+    // 그림 좌표를 화면 픽셀 그대로 쓴다: 폰에서도 글자가 FS px로 유지된다(viewBox를 고정하면 폰에서 글이 쪼그라든다)
+    W = Math.round(fig.getBoundingClientRect().width);
+    const narrow = W < 600;
+    // 넓은 화면은 교실 화면에 띄운다: 이름표가 무대 폭을 따라 커진다(1000px 무대에서 18px 안팎)
+    FS = narrow ? 13 : Math.max(16, Math.min(22, Math.round(W / 55)));
+    H = narrow ? Math.round(W * 1.1) : Math.round(W * 0.56); // 장면에 맞게
+    svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
+    svg.setAttribute('height', H);
+    svg.textContent = '';
+
+    // 여기에 장면을 그린다. 선·위치는 실제 식·모양에서 계산한다.
+
+    fitLabels(svg);
+  }
+
+  // ---- fitLabels: 이름표끼리 겹침과 그림 밖 잘림을 학생 브라우저에서 푼다. 그대로 둔다 ----
+  function fitLabels(svg, opt = {}) {
+    const pad = opt.pad ?? 4, edge = opt.edge ?? 6;
+    const vb = svg.viewBox.baseVal;
+    const VW = vb && vb.width ? vb.width : svg.clientWidth, VH = vb && vb.height ? vb.height : svg.clientHeight;
+    const x0 = vb ? vb.x : 0, y0 = vb ? vb.y : 0;
+    const items = [...svg.querySelectorAll('g[data-label]')].map((g) => {
+      g.removeAttribute('transform');
+      g.querySelectorAll('rect[data-chip]').forEach((r) => r.remove());
+      const b = g.getBBox();
+      return { g, x: b.x, y: b.y, w: b.width, h: b.height, dx: 0, dy: 0 };
+    });
+    const box = (it) => ({ l: it.x + it.dx, t: it.y + it.dy, r: it.x + it.dx + it.w, b: it.y + it.dy + it.h });
+    const clamp = (it) => {
+      const k = box(it);
+      if (k.l < x0 + edge) it.dx += x0 + edge - k.l;
+      if (k.r > x0 + VW - edge) it.dx -= k.r - (x0 + VW - edge);
+      if (k.t < y0 + edge) it.dy += y0 + edge - k.t;
+      if (k.b > y0 + VH - edge) it.dy -= k.b - (y0 + VH - edge);
+    };
+    items.forEach(clamp);
+    for (let round = 0; round < 40; round++) {
+      let moved = false;
+      for (let i = 0; i < items.length; i++) for (let j = i + 1; j < items.length; j++) {
+        const a = box(items[i]), c = box(items[j]);
+        const ox = Math.min(a.r, c.r) - Math.max(a.l, c.l) + pad, oy = Math.min(a.b, c.b) - Math.max(a.t, c.t) + pad;
+        if (ox <= 0 || oy <= 0) continue;
+        if (oy <= ox) { const s = (a.t + a.b) <= (c.t + c.b) ? 1 : -1; items[i].dy -= s * oy / 2; items[j].dy += s * oy / 2; }
+        else { const s = (a.l + a.r) <= (c.l + c.r) ? 1 : -1; items[i].dx -= s * ox / 2; items[j].dx += s * ox / 2; }
+        clamp(items[i]); clamp(items[j]); moved = true;
+      }
+      if (!moved) break;
+    }
+    for (const it of items) {
+      if (it.dx || it.dy) it.g.setAttribute('transform', `translate(${it.dx.toFixed(1)},${it.dy.toFixed(1)})`);
+      const chip = it.g.getAttribute('data-chip-fill') || opt.chip;
+      if (chip) {
+        const r = document.createElementNS(NS, 'rect');
+        r.setAttribute('data-chip', ''); r.setAttribute('x', it.x - 4); r.setAttribute('y', it.y - 2);
+        r.setAttribute('width', it.w + 8); r.setAttribute('height', it.h + 4); r.setAttribute('rx', 4); r.setAttribute('fill', chip);
+        it.g.insertBefore(r, it.g.firstChild);
+      }
+    }
+  }
+
+  new ResizeObserver(draw).observe(fig);
+  draw();
+})();
+</script>
+</body>
+</html>
