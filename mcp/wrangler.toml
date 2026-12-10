@@ -1,0 +1,11 @@
+# mcp.phedy.ai — Cloudflare Worker. 저장소를 Workers Builds 에 연결하면 main 푸시 때 자동 배포된다.
+# 루트 폴더: mcp/ , 배포 명령: npx wrangler deploy
+name = "phedy-mcp"
+main = "src/index.js"
+compatibility_date = "2026-12-01"
+workers_dev = true
+routes = [{ pattern = "mcp.phedy.ai", custom_domain = true }]
+
+[vars]
+# ChatGPT 플러그인 포털이 주는 도메인 확인 토큰(공개 값). 플러그인을 새로 만들면 바뀐다
+CHALLENGE_TOKEN = ""

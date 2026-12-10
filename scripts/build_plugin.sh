@@ -82,6 +82,12 @@ python3 "$DECK_DIR/scripts/thin_skill.py" "$STAGE/phedy-lecture/skills/lecture-d
 python3 "$DECK_DIR/scripts/thin_skill.py" "$STAGE/phedy-lecture/skills/lecture-sim" lecture-sim
 cp "$DECK_DIR/scripts/fetch_latest.py" "$STAGE/phedy-lecture/skills/lecture-sim/fetch_latest.py"
 cp "$DECK_DIR/scripts/fetch_latest.py" "$STAGE/phedy-lecture/skills/lecture-deck/fetch_latest.py"
+# 한 번 설치용(ChatGPT 「이 주소의 스킬 설치」·Claude 스킬 올리기): 얇은 SKILL.md + fetch_latest.py + 대비 지침만.
+# 설치한 뒤로는 작업마다 최신판을 받으니 이 폴더는 받는 법이 바뀔 때만 바뀐다(커밋·푸시해야 반영)
+for k in lecture-deck lecture-sim; do
+  mkdir -p "$DECK_DIR/install/$k"
+  for f in SKILL.md fetch_latest.py GUIDE-offline.md; do cp "$STAGE/phedy-lecture/skills/$k/$f" "$DECK_DIR/install/$k/$f"; done
+done
 (cd "$STAGE" && zip -qr -X "$DIST/phedy-lecture.zip" phedy-lecture)
 (cd "$STAGE/phedy-lecture/skills" && zip -qr -X "$DIST/lecture-deck.zip" lecture-deck && zip -qr -X "$DIST/lecture-sim.zip" lecture-sim)
 
@@ -90,7 +96,7 @@ CG="$STAGE/phedy-lecture-chatgpt"
 mkdir -p "$CG/assets"
 cp -R "$STAGE/phedy-lecture/skills" "$CG/skills"
 cp "$DECK_DIR/plugin/chatgpt-plugin.json" "$CG/plugin.json"
-cp "$DECK_DIR/plugin/chatgpt-mcp.json" "$CG/mcp.json"   # 재료 창고 원격 MCP(로그인 없음). 스킬만 낸 뒤엔 MCP 를 더할 수 없어 첫 제출에 넣는다
+cp "$DECK_DIR/plugin/chatgpt-mcp.json" "$CG/mcp.json"   # 디렉터리는 스킬만 있는 제출을 받지 않고, 올린 뒤엔 MCP 를 더하거나 뺄 수 없다
 cp "$DECK_DIR/plugin/assets/logo.png" "$CG/assets/logo.png"
 cp "$DECK_DIR/LICENSE" "$CG/LICENSE"
 [[ -f "$DIST/phedy-lecture-chatgpt.zip" ]] && rm "$DIST/phedy-lecture-chatgpt.zip"
