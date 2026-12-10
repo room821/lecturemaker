@@ -8,4 +8,4 @@ routes = [{ pattern = "mcp.phedy.ai", custom_domain = true }]
 
 [vars]
 # ChatGPT 플러그인 포털이 주는 도메인 확인 토큰(공개 값). 플러그인을 새로 만들면 바뀐다
-CHALLENGE_TOKEN = ""
+CHALLENGE_TOKEN = "yaTm8Q8dZB_1_IeGECykUCcImJASwEMQg_dvvW4e14Y"
