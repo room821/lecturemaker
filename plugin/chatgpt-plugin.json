@@ -1,0 +1,43 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "phedy-lecture",
+  "version": "1.0.2",
+  "description": "대학 수업 교안(슬라이드)과 시각 자료(해부도·도식·그래프·시뮬레이션)를 HTML 한 파일로 만든다. 교수가 준 지난 교안·교재가 있으면 그 모양과 숫자를 따른다.",
+  "author": {
+    "name": "Room 821 Inc.",
+    "url": "https://phedy.ai"
+  },
+  "homepage": "https://phedy.ai",
+  "repository": "https://github.com/room821/lecturemaker",
+  "license": "MIT",
+  "keywords": [
+    "교안",
+    "슬라이드",
+    "시각 자료",
+    "대학 수업",
+    "lecture",
+    "slides"
+  ],
+  "extensions": {
+    "com.openai": {
+      "interface": {
+        "displayName": "페디 수업 자료",
+        "shortDescription": "대학 강의 교안·시각 자료 만들기",
+        "longDescription": "주차와 주제를 말하면 50분 수업용 교안(슬라이드)을 HTML 한 파일로 만듭니다. 지난 교안을 주면 그 모양을 따르고, 교재를 주면 그림과 숫자를 교재와 맞춥니다. 해부도·도식·그래프·시뮬레이션 같은 시각 자료도 만듭니다. 만든 파일은 페디(phedy.ai) 반에 그대로 올려 학생이 볼 수 있습니다.",
+        "developerName": "Room 821 Inc.",
+        "category": "Education & Research",
+        "logo": "./assets/logo.png",
+        "composerIcon": "./assets/logo.png",
+        "websiteURL": "https://phedy.ai",
+        "defaultPrompt": [
+          "9주차 50분 강의 슬라이드 만들어 줘",
+          "지난 교안 모양대로 다음 주 교안 만들어 줘",
+          "이 단원 시각 자료 만들어 줘"
+        ],
+        "supportURL": "https://phedy.ai/issues",
+        "privacyPolicyURL": "https://phedy.ai/privacy-policy",
+        "termsOfServiceURL": "https://phedy.ai/terms-of-use"
+      }
+    }
+  }
+}

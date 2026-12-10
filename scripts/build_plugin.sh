@@ -68,11 +68,27 @@ fi
 find "$STAGE" -name .DS_Store -delete
 
 for f in phedy-lecture.zip lecture-deck.zip lecture-sim.zip lecture-deck-gemini.zip lecture-sim-gemini.zip; do [[ -f "$DIST/$f" ]] && rm "$DIST/$f"; done
-(cd "$STAGE" && zip -qr -X "$DIST/phedy-lecture.zip" phedy-lecture)
-(cd "$STAGE/phedy-lecture/skills" && zip -qr -X "$DIST/lecture-deck.zip" lecture-deck && zip -qr -X "$DIST/lecture-sim.zip" lecture-sim)
-# Gemini 웹 스킬 올리기는 md·py·txt·csv·pdf 만 받는다 → 그 형식으로 바꾼 zip
+# Gemini 웹 스킬 올리기는 md·py·txt·csv·pdf 만 받는다 → 그 형식으로 바꾼 zip.
+# Gemini 는 한국 계정에서 phedy MCP 를 못 붙이니 지침 전체를 담은 판으로 먼저 만든다
 python3 "$DECK_DIR/scripts/build_gemini.py" "$STAGE/phedy-lecture/skills/lecture-deck" "$DIST/lecture-deck-gemini.zip"
 python3 "$DECK_DIR/scripts/build_gemini.py" "$STAGE/phedy-lecture/skills/lecture-sim" "$DIST/lecture-sim-gemini.zip"
+# 나머지 묶음(Claude 플러그인·스킬 zip·ChatGPT)은 phedy MCP 가 붙어 있어 지침을 서버에서 받는 얇은 꼴로 바꾼다.
+# 원래 지침은 GUIDE-offline.md 로 남아 서버가 안 될 때 쓴다
+python3 "$DECK_DIR/scripts/thin_skill.py" "$STAGE/phedy-lecture/skills/lecture-deck" lecture-deck
+python3 "$DECK_DIR/scripts/thin_skill.py" "$STAGE/phedy-lecture/skills/lecture-sim" lecture-sim
+(cd "$STAGE" && zip -qr -X "$DIST/phedy-lecture.zip" phedy-lecture)
+(cd "$STAGE/phedy-lecture/skills" && zip -qr -X "$DIST/lecture-deck.zip" lecture-deck && zip -qr -X "$DIST/lecture-sim.zip" lecture-sim)
+
+# ChatGPT 플러그인 디렉터리 제출용: 뿌리에 plugin.json(portable 형식) + skills/ + assets/
+CG="$STAGE/phedy-lecture-chatgpt"
+mkdir -p "$CG/assets"
+cp -R "$STAGE/phedy-lecture/skills" "$CG/skills"
+cp "$DECK_DIR/plugin/chatgpt-plugin.json" "$CG/plugin.json"
+cp "$DECK_DIR/plugin/chatgpt-mcp.json" "$CG/mcp.json"   # 재료 창고 원격 MCP(로그인 없음). 스킬만 낸 뒤엔 MCP 를 더할 수 없어 첫 제출에 넣는다
+cp "$DECK_DIR/plugin/assets/logo.png" "$CG/assets/logo.png"
+cp "$DECK_DIR/LICENSE" "$CG/LICENSE"
+[[ -f "$DIST/phedy-lecture-chatgpt.zip" ]] && rm "$DIST/phedy-lecture-chatgpt.zip"
+(cd "$CG" && zip -qr -X "$DIST/phedy-lecture-chatgpt.zip" .)
 
 ls -l "$DIST"/*.zip | awk '{print $5, $9}'
 echo "플러그인: $DIST/phedy-lecture.zip"
