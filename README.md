@@ -25,7 +25,7 @@ AI에게 「n주차 교안 만들어 줘」라고 하면 대학 수업용 교안
 /plugin install lecture-deck@room821
 ```
 
-교안 스킬, [시각 자료 스킬](https://github.com/room821/lecture-simulator), 페디 재료 연결(MCP)이 한 번에 들어가요.
+교안 스킬, [시각 자료 스킬](lecture-sim/), 페디 재료 연결(MCP)이 한 번에 들어가요.
 
 **Claude 앱(claude.ai·데스크톱)**: 사용자 지정 → 플러그인 → 추가 → 마켓플레이스 추가에 `room821/lecturemaker`를 넣고 lecture-deck을 설치해요. 설정 → 기능에서 「코드 실행 및 파일 만들기」를 켜 두세요.
 
@@ -100,7 +100,7 @@ npx skills add room821/lecture-simulator -g
 
 ## 시각 자료 스킬과 함께
 
-위대로 설치하면 [시각 자료 스킬(room821/lecture-simulator)](https://github.com/room821/lecture-simulator)도 함께 들어가요. 「n주차 교안이랑 시각 자료 같이 만들어 줘」처럼 요청할 수 있어요.
+위대로 설치하면 [시각 자료 스킬(lecture-sim/)](lecture-sim/)도 함께 들어가요. 「n주차 교안이랑 시각 자료 같이 만들어 줘」처럼 요청할 수 있어요.
 
 ---
 
@@ -123,9 +123,12 @@ npx skills add room821/lecture-simulator -g
 | `scripts/shoot_figs.py`, `scripts/style_profile.py` | 그림·원고 나란히 찍기, 본보기 교안의 스타일 재기 |
 | `scripts/build_onefile.py` | ChatGPT·Gemini 웹용 지시문 md와 코드 zip 만들기 |
 | `scripts/build_gemini.py` | Gemini 스킬 올리기용 zip 만들기(받는 형식으로 바꾸고 큰 예시·스크립트는 뺌) |
-| `scripts/build_plugin.sh` | 릴리스 zip 만들기(옆에 lecture-simulator 필요) |
+| `scripts/build_plugin.sh` | 릴리스 zip 만들기 |
 | `catalogs/color-schemes.json` | 학교 색에 가까운 강조색 고를 때 참고 |
 | `.claude-plugin/` | Claude Code 플러그인·마켓 정보 |
+| `lecture-sim/` | 시각 자료 스킬(옛 lecture-simulator 저장소를 기록째 합침) |
+| `mcp/` | 연결 주소 mcp.phedy.ai(Cloudflare Worker): 지침·재료 읽기 도구 |
+| `skills.json` · `install/` | 등록한 스킬이 작업마다 최신판을 받는 목록과 한 번 설치용 폴더 |
 | `tests/` | 빌더 테스트 |
 
 ### 검사와 테스트
@@ -138,7 +141,6 @@ node scripts/check_deck.mjs examples/glycolysis/slides.html --render
 ### 릴리스 zip 만들기
 
 ```bash
-# lecturemaker와 lecture-simulator를 같은 폴더에 받아 두고
 bash scripts/build_plugin.sh
 # → dist/phedy-lecture.zip(두 스킬 묶음), dist/lecture-deck.zip, dist/lecture-sim.zip, Gemini용 *-gemini.zip, ChatGPT용 지시문과 코드 zip
 ```

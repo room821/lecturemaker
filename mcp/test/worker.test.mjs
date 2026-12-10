@@ -10,11 +10,11 @@ const FILES = {
   [INDEX]: JSON.stringify({
     skills: {
       "lecture-deck": { base: `${RAW}/room821/lecturemaker/main`, manifest: "skill-files.txt" },
-      "lecture-sim": { base: `${RAW}/room821/lecturemaker/main/skills/lecture-sim`, manifest: "skill-files.txt" },
+      "lecture-sim": { base: `${RAW}/room821/lecturemaker/main/lecture-sim`, manifest: "skill-files.txt" },
     },
   }),
   [`${RAW}/room821/lecturemaker/main/SKILL.md`]: "# deck guide",
-  [`${RAW}/room821/lecturemaker/main/skills/lecture-sim/reference/craft.md`]: "# sim craft",
+  [`${RAW}/room821/lecturemaker/main/lecture-sim/reference/craft.md`]: "# sim craft",
   [`${RAW}/room821/phedy-materials/main/index.json`]: JSON.stringify({
     version: 1,
     cdn_base: "https://cdn.jsdelivr.net/npm/phedy-materials",

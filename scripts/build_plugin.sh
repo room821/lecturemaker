@@ -1,8 +1,7 @@
 #!/usr/bin/env bash
 # phedy-lecture 플러그인 zip 만들기.
-# 두 저장소(lecturemaker, lecture-simulator)가 나란히 있어야 한다:
-#   <폴더>/lecturemaker        ← 이 스크립트
-#   <폴더>/lecture-simulator   (다른 곳이면 SIM_DIR=경로)
+# 시각 자료 스킬은 이 저장소의 lecture-sim/ 에 있다(옛 lecture-simulator 저장소를 기록째 합침).
+#   (다른 곳의 시각 자료 스킬로 만들려면 SIM_DIR=경로)
 #
 # 나오는 것(dist/):
 #   phedy-lecture.zip   플러그인 하나(.claude-plugin/plugin.json + skills/lecture-deck + skills/lecture-sim)
@@ -14,12 +13,12 @@
 set -euo pipefail
 
 DECK_DIR="$(cd "$(dirname "$0")/.." && pwd)"
-SIM_DIR="${SIM_DIR:-$DECK_DIR/../lecture-simulator}"
+SIM_DIR="${SIM_DIR:-$DECK_DIR/lecture-sim}"
 SIM_DIR="$(cd "$SIM_DIR" && pwd)"
 DIST="$DECK_DIR/dist"
 STAGE="$DIST/stage"
 
-[[ -f "$SIM_DIR/SKILL.md" ]] || { echo "lecture-simulator 를 찾지 못함: $SIM_DIR (SIM_DIR=경로 로 지정)"; exit 1; }
+[[ -f "$SIM_DIR/SKILL.md" ]] || { echo "시각 자료 스킬을 찾지 못함: $SIM_DIR (SIM_DIR=경로 로 지정)"; exit 1; }
 command -v zip >/dev/null || { echo "zip 명령이 필요함"; exit 1; }
 
 # dist/stage 만 새로 만든다(dist 밖은 건드리지 않음)

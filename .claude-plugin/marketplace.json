@@ -17,10 +17,7 @@
     },
     {
       "name": "lecture-sim",
-      "source": {
-        "source": "url",
-        "url": "https://github.com/room821/lecture-simulator.git"
-      },
+      "source": "./lecture-sim",
       "description": "대학 수업용 시각 자료를 페디(phedy.ai) 반에 그대로 올릴 수 있는 HTML 한 파일로 만든다."
     }
   ]
