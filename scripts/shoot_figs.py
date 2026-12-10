@@ -81,22 +81,69 @@ def sheet_html(items):
             '</style></head><body><div class="g">' + "".join(cells) + "</div></body></html>")
 
 
-def find_browser():
-    for name in ("chromium", "chromium-browser", "google-chrome", "google-chrome-stable", "chrome"):
-        p = shutil.which(name)
-        if p:
-            return p
-    mac = "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"
-    if os.path.exists(mac):
-        return mac
-    # playwright 가 받아 둔 chromium(`npx playwright install chromium` · `python -m playwright install chromium`)
+_MAC_CHROME = "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"
+
+
+def _cache_candidates():
+    """playwright 가 받아 둔 chromium(`npx playwright install chromium` · `python -m playwright install chromium`)."""
     import glob
-    home = os.path.expanduser("~")
-    for pat in ("/.cache/ms-playwright/chromium*/chrome-linux*/chrome", "/Library/Caches/ms-playwright/chromium*/chrome-mac*/Chromium.app/Contents/MacOS/Chromium",
-                "/.cache/ms-playwright/chromium_headless_shell*/chrome-linux*/headless_shell"):
-        hits = sorted(glob.glob(home + pat))
-        if hits:
-            return hits[-1]
+    roots = [os.environ.get("PLAYWRIGHT_BROWSERS_PATH") or "",
+             os.path.expanduser("~/.cache/ms-playwright"), os.path.expanduser("~/Library/Caches/ms-playwright"),
+             "/ms-playwright"]
+    pats = ("chromium-*/chrome-linux*/chrome", "chromium-*/chrome-mac*/Chromium.app/Contents/MacOS/Chromium",
+            "chromium_headless_shell-*/chrome-*/headless_shell", "chromium_headless_shell-*/chrome-*/chrome-headless-shell")
+    out = []
+    for root in roots:
+        if not root or root == "0" or not os.path.isdir(root):
+            continue
+        for pat in pats:
+            out += sorted(glob.glob(os.path.join(root, pat)), reverse=True)
+    return out
+
+
+def _playwright_paths():
+    """설치된 playwright(Node·파이썬)에게 자기 chromium 자리를 묻는다. 없으면 빈 목록."""
+    asks = []
+    if shutil.which("node"):
+        asks.append(["node", "--input-type=module", "-e",
+                     "const {chromium}=await import(process.env.PLAYWRIGHT_MODULE||'playwright');"
+                     "console.log(chromium.executablePath())"])
+    asks.append([sys.executable, "-c",
+                 "from playwright.sync_api import sync_playwright\n"
+                 "with sync_playwright() as p: print(p.chromium.executable_path)"])
+    out = []
+    for cmd in asks:
+        try:
+            r = subprocess.run(cmd, capture_output=True, text=True, timeout=30)
+        except Exception:
+            continue
+        p = r.stdout.strip().splitlines()[-1] if r.returncode == 0 and r.stdout.strip() else ""
+        if p and os.path.exists(p):
+            out.append(p)
+    return out
+
+
+def _runs(path):
+    """켜지는지 본다. 본체 없는 껍데기(켜자마자 127)를 거른다."""
+    try:
+        return subprocess.run([path, "--version"], capture_output=True, timeout=30).returncode == 0
+    except Exception:
+        return False
+
+
+def find_browser():
+    cands = [shutil.which(n) for n in ("chromium", "chromium-browser", "google-chrome", "google-chrome-stable", "chrome")]
+    cands.append(_MAC_CHROME if os.path.exists(_MAC_CHROME) else None)
+    seen = set()
+    for group in (cands, _cache_candidates()):
+        for p in group:
+            if p and p not in seen:
+                seen.add(p)
+                if _runs(p):
+                    return p
+    for p in _playwright_paths():
+        if p not in seen and _runs(p):
+            return p
     return None
 
 
