@@ -1,0 +1,12 @@
+{
+  "skills": {
+    "lecture-deck": {
+      "base": "https://raw.githubusercontent.com/room821/lecturemaker/main",
+      "manifest": "skill-files.txt"
+    },
+    "lecture-sim": {
+      "base": "https://raw.githubusercontent.com/room821/lecture-simulator/main",
+      "manifest": "skill-files.txt"
+    }
+  }
+}

@@ -50,6 +50,10 @@ copy_skill "$SIM_DIR" lecture-sim \
   SKILL.md LICENSE reference '?catalogs' '?schemas' '?labs' examples '?tools' \
   '?scripts/build_sim.mjs' scripts/check_sim.mjs
 
+# 등록한 스킬이 작업마다 최신판을 받도록, 원본 저장소마다 받을 파일 목록을 쓴다(skill-files.txt, 커밋·푸시해야 반영)
+python3 "$DECK_DIR/scripts/write_manifest.py" "$STAGE/phedy-lecture/skills/lecture-deck" "$DECK_DIR"
+python3 "$DECK_DIR/scripts/write_manifest.py" "$STAGE/phedy-lecture/skills/lecture-sim" "$SIM_DIR"
+
 # 묶음용 plugin.json 은 plugin/plugin.json 에 둔다(.claude-plugin/ 안에 두면 Claude 앱 마켓이 「중첩 plugin.json」으로 lecture-deck 을 건너뜀)
 mkdir -p "$STAGE/phedy-lecture/.claude-plugin"
 cp "$DECK_DIR/plugin/plugin.json" "$STAGE/phedy-lecture/.claude-plugin/plugin.json"
@@ -76,6 +80,8 @@ python3 "$DECK_DIR/scripts/build_gemini.py" "$STAGE/phedy-lecture/skills/lecture
 # 원래 지침은 GUIDE-offline.md 로 남아 서버가 안 될 때 쓴다
 python3 "$DECK_DIR/scripts/thin_skill.py" "$STAGE/phedy-lecture/skills/lecture-deck" lecture-deck
 python3 "$DECK_DIR/scripts/thin_skill.py" "$STAGE/phedy-lecture/skills/lecture-sim" lecture-sim
+cp "$DECK_DIR/scripts/fetch_latest.py" "$STAGE/phedy-lecture/skills/lecture-sim/fetch_latest.py"
+cp "$DECK_DIR/scripts/fetch_latest.py" "$STAGE/phedy-lecture/skills/lecture-deck/fetch_latest.py"
 (cd "$STAGE" && zip -qr -X "$DIST/phedy-lecture.zip" phedy-lecture)
 (cd "$STAGE/phedy-lecture/skills" && zip -qr -X "$DIST/lecture-deck.zip" lecture-deck && zip -qr -X "$DIST/lecture-sim.zip" lecture-sim)
 
