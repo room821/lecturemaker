@@ -1,0 +1,60 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "LectureSimulator Lab Module Contract",
+  "type": "object",
+  "required": ["meta", "controls"],
+  "properties": {
+    "meta": {
+      "type": "object",
+      "required": ["id", "title", "subject"],
+      "properties": {
+        "id": { "type": "string" },
+        "title": { "type": "string" },
+        "subject": { "type": "string" },
+        "engine": { "type": "string", "description": "canvas-2d | svg | dom | webgl | hybrid (제한 없음)" },
+        "citation": { "type": "string" },
+        "summary": { "type": "string" }
+      }
+    },
+    "controls": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "type", "label", "value"],
+        "properties": {
+          "id": { "type": "string" },
+          "type": { "enum": ["range", "toggle", "select"] },
+          "label": { "type": "string" },
+          "min": { "type": "number" },
+          "max": { "type": "number" },
+          "step": { "type": "number" },
+          "value": {},
+          "unit": { "type": "string" },
+          "options": { "type": "array", "items": { "type": "string" } }
+        }
+      }
+    },
+    "presets": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["label", "values"],
+        "properties": {
+          "label": { "type": "string" },
+          "values": { "type": "object" }
+        }
+      }
+    },
+    "missions": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "prompt"],
+        "properties": {
+          "id": { "type": "string" },
+          "prompt": { "type": "string" }
+        }
+      }
+    }
+  }
+}

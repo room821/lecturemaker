@@ -1,0 +1,67 @@
+{
+  "version": "1.1.0",
+  "principle": "Clean editorial shell UI + vivid, publication-grade scientific semantic colors (Nature / Brilliant / 3Blue1Brown inspired) inside the simulation stage.",
+  "defaultTheme": "scientific-bright",
+  "themes": {
+    "scientific-bright": {
+      "label": "사이언티픽 (기본)",
+      "bgCanvas": "#FFFFFF",
+      "bgPanel": "#F8FAFC",
+      "bgSubtle": "#F1F5F9",
+      "textPrimary": "#0F172A",
+      "textSecondary": "#334155",
+      "textMuted": "#64748B",
+      "border": "#E2E8F0",
+      "seriesPrimary": "#2563EB",
+      "seriesSecondary": "#64748B",
+      "seriesHighlight": "#E11D48",
+      "seriesFillSoft": "rgba(37, 99, 235, 0.14)",
+      "missionDone": "#059669"
+    },
+    "textbook-warm": {
+      "label": "교과서 웜 페이퍼",
+      "bgCanvas": "#FAF7F2",
+      "bgPanel": "#F4EFE6",
+      "bgSubtle": "#EAE2D5",
+      "textPrimary": "#1C1917",
+      "textSecondary": "#44403C",
+      "textMuted": "#78716C",
+      "border": "#DDD4C5",
+      "seriesPrimary": "#0F766E",
+      "seriesSecondary": "#78716C",
+      "seriesHighlight": "#C2410C",
+      "seriesFillSoft": "rgba(15, 118, 110, 0.15)",
+      "missionDone": "#15803D"
+    },
+    "3b1b-dark": {
+      "label": "3Blue1Brown 다크",
+      "bgCanvas": "#0F172A",
+      "bgPanel": "#162033",
+      "bgSubtle": "#1E293B",
+      "textPrimary": "#F8FAFC",
+      "textSecondary": "#CBD5E1",
+      "textMuted": "#94A3B8",
+      "border": "#2B3A52",
+      "seriesPrimary": "#38BDF8",
+      "seriesSecondary": "#94A3B8",
+      "seriesHighlight": "#FB7185",
+      "seriesFillSoft": "rgba(56, 189, 248, 0.18)",
+      "missionDone": "#34D399"
+    },
+    "ink-mono": {
+      "label": "모노크롬 인쇄",
+      "bgCanvas": "#FFFFFF",
+      "bgPanel": "#FAFAF9",
+      "bgSubtle": "#F4F4F5",
+      "textPrimary": "#111111",
+      "textSecondary": "#3F3F46",
+      "textMuted": "#71717A",
+      "border": "#E4E4E7",
+      "seriesPrimary": "#1E3250",
+      "seriesSecondary": "#71717A",
+      "seriesHighlight": "#8C2D2D",
+      "seriesFillSoft": "rgba(30, 50, 80, 0.14)",
+      "missionDone": "#1F4E3D"
+    }
+  }
+}
