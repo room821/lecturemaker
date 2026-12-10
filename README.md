@@ -127,8 +127,7 @@ npx skills add room821/lecture-simulator -g
 | `catalogs/color-schemes.json` | 학교 색에 가까운 강조색 고를 때 참고 |
 | `.claude-plugin/` | Claude Code 플러그인·마켓 정보 |
 | `lecture-sim/` | 시각 자료 스킬(옛 lecture-simulator 저장소를 기록째 합침) |
-| `mcp/` | 연결 주소 mcp.phedy.ai(Cloudflare Worker): 지침·재료 읽기 도구 |
-| `skills.json` · `install/` | 등록한 스킬이 작업마다 최신판을 받는 목록과 한 번 설치용 폴더 |
+| `mcp/` | 연결 주소 mcp.phedy.ai(Cloudflare Worker): 재료 찾기 도구 |
 | `tests/` | 빌더 테스트 |
 
 ### 검사와 테스트

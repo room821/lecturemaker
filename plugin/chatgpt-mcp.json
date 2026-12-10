@@ -3,7 +3,7 @@
   "mcpServers": {
     "phedy": {
       "type": "streamable-http",
-      "url": "https://phedy.ai/api/mcp",
+      "url": "https://mcp.phedy.ai/mcp",
       "extensions": {
         "com.openai": {
           "auth": { "type": "none" }

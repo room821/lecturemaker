@@ -5,16 +5,7 @@ import { test } from "node:test";
 import worker from "../src/index.js";
 
 const RAW = "https://raw.githubusercontent.com";
-const INDEX = `${RAW}/room821/lecturemaker/main/skills.json`;
 const FILES = {
-  [INDEX]: JSON.stringify({
-    skills: {
-      "lecture-deck": { base: `${RAW}/room821/lecturemaker/main`, manifest: "skill-files.txt" },
-      "lecture-sim": { base: `${RAW}/room821/lecturemaker/main/lecture-sim`, manifest: "skill-files.txt" },
-    },
-  }),
-  [`${RAW}/room821/lecturemaker/main/SKILL.md`]: "# deck guide",
-  [`${RAW}/room821/lecturemaker/main/lecture-sim/reference/craft.md`]: "# sim craft",
   [`${RAW}/room821/phedy-materials/main/index.json`]: JSON.stringify({
     version: 1,
     cdn_base: "https://cdn.jsdelivr.net/npm/phedy-materials",
@@ -69,45 +60,18 @@ test("initialize answers with server info and instructions", async () => {
   const out = await rpc("initialize", { protocolVersion: "2025-06-18" });
   assert.equal(out.result.protocolVersion, "2025-06-18");
   assert.equal(out.result.serverInfo.name, "phedy");
-  assert.match(out.result.instructions, /get_guide/);
+  assert.match(out.result.instructions, /search_materials/);
 });
 
 test("tools carry explicit read-only annotations", async () => {
   const out = await rpc("tools/list", {});
   const names = out.result.tools.map((t) => t.name);
-  assert.deepEqual(names, ["get_guide", "search_materials", "get_material"]);
+  assert.deepEqual(names, ["search_materials", "get_material"]);
   for (const t of out.result.tools) {
     assert.equal(t.annotations.readOnlyHint, true);
     assert.equal(t.annotations.destructiveHint, false);
     assert.equal(t.annotations.openWorldHint, false);
   }
-});
-
-test("get_guide reads SKILL.md via skills.json", async () => {
-  stubFetch();
-  const r = await call("get_guide", { skill: "lecture-deck" });
-  assert.equal(r.isError, undefined);
-  assert.match(r.content[0].text, /# deck guide/);
-});
-
-test("get_guide reads a reference file for the merged sim skill", async () => {
-  stubFetch();
-  const r = await call("get_guide", { skill: "lecture-sim", path: "reference/craft.md" });
-  assert.match(r.content[0].text, /# sim craft/);
-});
-
-test("get_guide refuses scripts and traversal", async () => {
-  stubFetch();
-  for (const path of ["scripts/gate.py", "../SKILL.md", "reference/../x.md", "/etc/passwd"]) {
-    const r = await call("get_guide", { skill: "lecture-deck", path });
-    assert.equal(r.isError, true, path);
-  }
-});
-
-test("get_guide with unknown skill is a tool error", async () => {
-  stubFetch();
-  const r = await call("get_guide", { skill: "other" });
-  assert.equal(r.isError, true);
 });
 
 test("search_materials finds models, not parts", async () => {

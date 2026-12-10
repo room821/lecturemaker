@@ -49,10 +49,6 @@ copy_skill "$SIM_DIR" lecture-sim \
   SKILL.md LICENSE reference '?catalogs' '?schemas' '?labs' examples '?tools' \
   '?scripts/build_sim.mjs' scripts/check_sim.mjs
 
-# 등록한 스킬이 작업마다 최신판을 받도록, 원본 저장소마다 받을 파일 목록을 쓴다(skill-files.txt, 커밋·푸시해야 반영)
-python3 "$DECK_DIR/scripts/write_manifest.py" "$STAGE/phedy-lecture/skills/lecture-deck" "$DECK_DIR"
-python3 "$DECK_DIR/scripts/write_manifest.py" "$STAGE/phedy-lecture/skills/lecture-sim" "$SIM_DIR"
-
 # 묶음용 plugin.json 은 plugin/plugin.json 에 둔다(.claude-plugin/ 안에 두면 Claude 앱 마켓이 「중첩 plugin.json」으로 lecture-deck 을 건너뜀)
 mkdir -p "$STAGE/phedy-lecture/.claude-plugin"
 cp "$DECK_DIR/plugin/plugin.json" "$STAGE/phedy-lecture/.claude-plugin/plugin.json"
@@ -71,22 +67,9 @@ fi
 find "$STAGE" -name .DS_Store -delete
 
 for f in phedy-lecture.zip lecture-deck.zip lecture-sim.zip lecture-deck-gemini.zip lecture-sim-gemini.zip; do [[ -f "$DIST/$f" ]] && rm "$DIST/$f"; done
-# Gemini 웹 스킬 올리기는 md·py·txt·csv·pdf 만 받는다 → 그 형식으로 바꾼 zip.
-# Gemini 는 한국 계정에서 phedy MCP 를 못 붙이니 지침 전체를 담은 판으로 먼저 만든다
+# Gemini 웹 스킬 올리기는 md·py·txt·csv·pdf 만 받는다 → 그 형식으로 바꾼 zip
 python3 "$DECK_DIR/scripts/build_gemini.py" "$STAGE/phedy-lecture/skills/lecture-deck" "$DIST/lecture-deck-gemini.zip"
 python3 "$DECK_DIR/scripts/build_gemini.py" "$STAGE/phedy-lecture/skills/lecture-sim" "$DIST/lecture-sim-gemini.zip"
-# 나머지 묶음(Claude 플러그인·스킬 zip·ChatGPT)은 phedy MCP 가 붙어 있어 지침을 서버에서 받는 얇은 꼴로 바꾼다.
-# 원래 지침은 GUIDE-offline.md 로 남아 서버가 안 될 때 쓴다
-python3 "$DECK_DIR/scripts/thin_skill.py" "$STAGE/phedy-lecture/skills/lecture-deck" lecture-deck
-python3 "$DECK_DIR/scripts/thin_skill.py" "$STAGE/phedy-lecture/skills/lecture-sim" lecture-sim
-cp "$DECK_DIR/scripts/fetch_latest.py" "$STAGE/phedy-lecture/skills/lecture-sim/fetch_latest.py"
-cp "$DECK_DIR/scripts/fetch_latest.py" "$STAGE/phedy-lecture/skills/lecture-deck/fetch_latest.py"
-# 한 번 설치용(ChatGPT 「이 주소의 스킬 설치」·Claude 스킬 올리기): 얇은 SKILL.md + fetch_latest.py + 대비 지침만.
-# 설치한 뒤로는 작업마다 최신판을 받으니 이 폴더는 받는 법이 바뀔 때만 바뀐다(커밋·푸시해야 반영)
-for k in lecture-deck lecture-sim; do
-  mkdir -p "$DECK_DIR/install/$k"
-  for f in SKILL.md fetch_latest.py GUIDE-offline.md; do cp "$STAGE/phedy-lecture/skills/$k/$f" "$DECK_DIR/install/$k/$f"; done
-done
 (cd "$STAGE" && zip -qr -X "$DIST/phedy-lecture.zip" phedy-lecture)
 (cd "$STAGE/phedy-lecture/skills" && zip -qr -X "$DIST/lecture-deck.zip" lecture-deck && zip -qr -X "$DIST/lecture-sim.zip" lecture-sim)
 
