@@ -2442,7 +2442,7 @@ def main():
             tail = (f"손그림 {len(hand)}장(" + ", ".join(f"{n}장" for n in hand[:12]) + ("…" if len(hand) > 12 else "")
                     + f")을 {', '.join(os.path.basename(p) for p in shots)} 에 원고와 나란히 찍었어요: 열어서 그림이 그 장 원고와 맞는지 봐요"
                     "(위아래·안팎·높낮이, 이름표가 가리키는 것, 화살표 방향, 이름표끼리·선과 겹침). 틀린 곳은 고쳐 다시 찍고, "
-                    "모양 자체가 정답인 그림을 바르게 못 그리겠으면 찾은 도판(figure.todo)으로 · " + tail)
+                    "받은 도판이 있으면 그것으로 · " + tail)
     tail = sheet_note + tail
     print(f"장 {len(sl)}개 → {out} · " + (tail if not codes else sheet_note + "고칠 것: " + ", ".join(names[c] for c in sorted(codes))))
     sys.exit(1 if 1 in codes else 2 if 2 in codes else 4 if 4 in codes else 0)
