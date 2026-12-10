@@ -2,7 +2,7 @@
   "mcpServers": {
     "phedy": {
       "type": "http",
-      "url": "https://phedy.ai/api/mcp"
+      "url": "https://mcp.phedy.ai/mcp"
     }
   }
 }
