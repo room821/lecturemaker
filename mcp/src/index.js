@@ -34,7 +34,7 @@ const TOOLS = [
       "해부·생리 수업용 시각 자료를 만들기 전에 먼저 부른다(심장·뼈대·소화·호흡·뇌·비뇨·눈 등 몸 구조가 나오면 직접 그리기 전에). 다듬어 둔 실물 3D 모형과 쓰는 법이 있다. 주제어로 찾는다(예: '배뇨', '콩팥', '심장 판막'). 결과는 id·제목·과목.",
     inputSchema: {
       type: "object",
-      properties: { query: { type: "string", description: "찾을 주제어(한국어 또는 영어)" } },
+      properties: { query: { type: "string", description: "찾을 주제어. 한국어 해부학 용어로 준다(영어 요청이면 옮겨서, 예: lungs -> 허파, nephron -> 네프론)" } },
       required: ["query"],
     },
     annotations: READ_ONLY,

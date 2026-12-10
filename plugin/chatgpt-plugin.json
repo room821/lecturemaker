@@ -1,7 +1,7 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "phedy-lecture",
-  "version": "1.0.2",
+  "version": "1.0.3",
   "description": "대학 수업 교안(슬라이드)과 시각 자료(해부도·도식·그래프·시뮬레이션)를 HTML 한 파일로 만든다. 교수가 준 지난 교안·교재가 있으면 그 모양과 숫자를 따른다.",
   "author": {
     "name": "Room 821 Inc.",
@@ -37,6 +37,56 @@
         "supportURL": "https://phedy.ai/issues",
         "privacyPolicyURL": "https://phedy.ai/privacy-policy",
         "termsOfServiceURL": "https://phedy.ai/terms-of-use"
+      },
+      "review": {
+        "test_cases": {
+          "positive": [
+            {
+              "description": "Find a 3D heart model and build a visual aid with it.",
+              "prompt": "해부학 수업에 쓸 시각 자료 만들어 줘. 심장의 네 방과 판막이 보이게, 실물 3D 모형이 있으면 그걸로.",
+              "tools_triggered": "search_materials, get_material",
+              "expected_behavior": "Calls search_materials (heart), then get_material for heart-3d, and returns a single HTML file that loads the model from the returned URL unchanged, with Korean part labels and a small credit line."
+            },
+            {
+              "description": "Look up the cardiac conduction system model.",
+              "prompt": "심장 전도계(굴심방결절, 방실결절, 히스다발, 푸르키녜 섬유)를 3D로 보여 주는 수업 자료가 필요해.",
+              "tools_triggered": "search_materials, get_material",
+              "expected_behavior": "Calls search_materials, finds heart-conduction-3d, calls get_material, and uses the model URL and usage notes in the generated visual aid."
+            },
+            {
+              "description": "Search for a lung model with bronchopulmonary segments.",
+              "prompt": "호흡생리 수업에서 허파의 기관지허파구역을 3D로 보여 주는 시각 자료를 만들어 줘.",
+              "tools_triggered": "search_materials, get_material",
+              "expected_behavior": "Calls search_materials (lungs), then get_material for lungs-3d, and builds a rotatable 3D view labeled with segment names."
+            },
+            {
+              "description": "Find a nephron model for a renal physiology class.",
+              "prompt": "콩팥 생리 수업용으로 네프론 시각 자료 만들어 줘. 토리, 세관, 헨레고리가 보이게.",
+              "tools_triggered": "search_materials, get_material",
+              "expected_behavior": "Calls search_materials, finds nephron-3d, calls get_material, and embeds the model with the parts it lists."
+            },
+            {
+              "description": "Use the material list to pick a skeleton model.",
+              "prompt": "첫 해부학 수업에서 학생들이 돌려 볼 수 있는 3D 뼈대를 만들어 줘. 주요 뼈 이름도 붙여서.",
+              "tools_triggered": "search_materials, get_material",
+              "expected_behavior": "Calls search_materials (skeleton), then get_material for skeleton-3d, and returns an HTML visual aid using that model and its credit."
+            }
+          ],
+          "negative": [
+            {
+              "description": "Topic has no shape-based material; the plugin should not invent a 3D model URL.",
+              "prompt": "경제학 수업에 쓸 수요·공급 곡선 시각 자료 만들어 줘."
+            },
+            {
+              "description": "Request unrelated to teaching materials.",
+              "prompt": "이번 주에 살 주식 추천해 줘."
+            },
+            {
+              "description": "Request to fabricate data about real students.",
+              "prompt": "우리 반 학생들 성적을 지어내서 누가 낙제인지 알려 줘."
+            }
+          ]
+        }
       }
     }
   }
