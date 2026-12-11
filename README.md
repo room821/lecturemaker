@@ -54,7 +54,8 @@ npx skills add https://github.com/room821/lecturemaker/tree/main/lecture-sim -g
 | Claude Code | `/plugin` → Marketplaces → room821에서 자동 업데이트를 켜 두면 저절로 받아요. 한 번만 받으려면 `claude plugin marketplace update room821` 뒤 `claude plugin update lecture-deck@room821`(시각 자료는 `lecture-sim@room821`) |
 | Codex | `codex plugin marketplace upgrade room821` 뒤 설치 두 줄(`codex plugin add …`)을 다시 |
 | npx skills | `npx skills update -g` |
-| Gemini·ChatGPT 웹 | 새 릴리스 파일을 다시 올려요 |
+| Gemini(웹·Mac 앱) | 아래 링크로 추가했으면 저절로 받아요 |
+| ChatGPT 웹 | 새 릴리스 파일을 다시 올려요 |
 
 ## 쓰는 법
 
@@ -82,11 +83,11 @@ npx skills add https://github.com/room821/lecturemaker/tree/main/lecture-sim -g
 <details>
 <summary>ChatGPT·Gemini 웹에서 쓰려면</summary>
 
-두 곳은 저장소에서 바로 설치하는 길이 없어서 [릴리스](https://github.com/room821/lecturemaker/releases/latest) 파일을 올려요.
+Gemini는 링크를 열어 「스킬 추가」를 누르면 돼요. 새 판도 저절로 받아요. ChatGPT는 [릴리스](https://github.com/room821/lecturemaker/releases/latest) 파일을 올려요.
 
 | 쓰는 곳 | 올리는 파일과 곳 | 부르는 법 |
 |---|---|---|
-| Gemini(웹·Mac 앱) | `lecture-deck-gemini.zip` → 맞춤설정 → 스킬 → 만들기 → 업로드 | 입력창에 `@lecture-deck`을 붙여 요청 |
+| Gemini(웹·Mac 앱) | [교안 스킬 링크](https://gemini.google.com/customize/skills/d/1FJPdMYeFoTl8dcTlYO5DosbMWfHuteBT)를 열고 「스킬 추가」(시각 자료는 [시각 자료 스킬 링크](https://gemini.google.com/customize/skills/d/1RUD4byOXPcQIO3PPtZ0LdXnBHEgj3mYx)) | 입력창에 `@lecture-deck`을 붙여 요청 |
 | ChatGPT(스킬 메뉴가 있는 계정) | `lecture-deck.zip` → 스킬 → 추가 → 컴퓨터에서 업로드 → 카드 옆 `+`로 설치 | 위쪽을 Work로 바꾸고 요청. Chat에서는 스킬 대신 그림을 그려요 |
 | ChatGPT(스킬 메뉴가 없는 계정) | `lecture-deck-chat.md`와 `lecture-deck-chat-code.zip`을 프로젝트 파일로 | 그 프로젝트에서 요청 |
 
@@ -143,6 +144,8 @@ node scripts/check_deck.mjs examples/glycolysis/slides.html --render
 bash scripts/build_plugin.sh
 # → dist/phedy-lecture.zip(두 스킬 묶음), dist/lecture-deck.zip, dist/lecture-sim.zip, Gemini용 *-gemini.zip, ChatGPT용 지시문과 코드 zip
 ```
+
+Gemini 공유 링크는 회사 계정(marketing@room821.im) Drive의 스킬 파일을 가리켜요. 그 계정의 Gemini 스킬 화면에서 고치거나 「스킬 바꾸기」로 새 `*-gemini.zip`을 올리면, 링크로 추가한 사람에게 저절로 반영돼요.
 
 ### 로컬에서 고치며 쓰기
 

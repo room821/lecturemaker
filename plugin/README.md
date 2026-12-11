@@ -82,5 +82,5 @@ Claude 에게 「교안 만들어 줘」 「시각 자료 만들어 줘」라고
 
 - 코드 실행을 켜지 않아도 되나요? 됩니다. 이때는 Claude 가 형식에 맞춘 HTML 을 바로 씁니다. PPTX 는 코드 실행이 켜져 있을 때만 나옵니다.
 - 학교 로고나 이름은요? 지시문에 학교·학과 이름을 적으면 장마다 머리 줄에 들어갑니다. 적지 않으면 비워 둡니다.
-- 다른 AI(ChatGPT, Gemini)는요? Gemini(웹·Mac 앱)는 릴리스의 `lecture-deck-gemini.zip`·`lecture-sim-gemini.zip` 을 스킬로 올리고, 입력창에 `@lecture-deck` 처럼 붙여 부릅니다. 스킬 메뉴가 있는 ChatGPT 는 `lecture-deck.zip`·`lecture-sim.zip` 을 올리고, Work 로 바꾼 뒤 입력창 `+` 에서 골라 부릅니다. 스킬 메뉴가 없는 ChatGPT 는 스킬을 올릴 수 없어 지시문(`lecture-deck-chat.md`, `lecture-sim-chat.md`)과 함께 올리는 파일을 프로젝트에 올려 씁니다. Codex·Gemini CLI 설치는 저장소 첫 화면에 있습니다.
+- 다른 AI(ChatGPT, Gemini)는요? Gemini(웹·Mac 앱)는 [교안](https://gemini.google.com/customize/skills/d/1FJPdMYeFoTl8dcTlYO5DosbMWfHuteBT)·[시각 자료](https://gemini.google.com/customize/skills/d/1RUD4byOXPcQIO3PPtZ0LdXnBHEgj3mYx) 링크를 열어 「스킬 추가」를 누르고(새 판은 저절로 받습니다), 입력창에 `@lecture-deck` 처럼 붙여 부릅니다. 스킬 메뉴가 있는 ChatGPT 는 `lecture-deck.zip`·`lecture-sim.zip` 을 올리고, Work 로 바꾼 뒤 입력창 `+` 에서 골라 부릅니다. 스킬 메뉴가 없는 ChatGPT 는 스킬을 올릴 수 없어 지시문(`lecture-deck-chat.md`, `lecture-sim-chat.md`)과 함께 올리는 파일을 프로젝트에 올려 씁니다. Codex·Gemini CLI 설치는 저장소 첫 화면에 있습니다.
 - 3D 해부 모형을 쓰려면요? Claude 설정 → 커넥터 → 커스텀 커넥터 추가에 `https://mcp.phedy.ai/mcp` 를 넣으면 시각 자료에 페디 3D 재료를 씁니다.

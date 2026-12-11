@@ -72,11 +72,11 @@ npx skills add room821/lecture-simulator -g
 <details>
 <summary>ChatGPT·Gemini 웹에서 쓰려면</summary>
 
-두 곳은 저장소에서 바로 설치하는 길이 없어서 [릴리스](https://github.com/room821/lecture-simulator/releases/latest) 파일을 올려요.
+Gemini는 링크를 열어 「스킬 추가」를 누르면 돼요. 새 판도 저절로 받아요. ChatGPT는 [릴리스](https://github.com/room821/lecture-simulator/releases/latest) 파일을 올려요.
 
 | 쓰는 곳 | 올리는 파일과 곳 | 부르는 법 |
 |---|---|---|
-| Gemini(웹·Mac 앱) | `lecture-sim-gemini.zip` → 맞춤설정 → 스킬 → 만들기 → 업로드 | 입력창에 `@lecture-sim`을 붙이고 「HTML 한 파일로」까지 적어 요청 |
+| Gemini(웹·Mac 앱) | [시각 자료 스킬 링크](https://gemini.google.com/customize/skills/d/1RUD4byOXPcQIO3PPtZ0LdXnBHEgj3mYx)를 열고 「스킬 추가」 | 입력창에 `@lecture-sim`을 붙이고 「HTML 한 파일로」까지 적어 요청 |
 | ChatGPT(스킬 메뉴가 있는 계정) | `lecture-sim.zip` → 스킬 → 추가 → 컴퓨터에서 업로드 | 위쪽을 Work로 바꾸고 입력창 `+`에서 lecture sim 고르기 |
 | ChatGPT(스킬 메뉴가 없는 계정) | `lecture-sim-chat.md`와 `lecture-sim-starter.html`을 프로젝트 파일로 | 그 프로젝트에서 요청 |
 
