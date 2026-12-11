@@ -1,7 +1,7 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "phedy-lecture",
-  "version": "1.0.3",
+  "version": "1.0.4",
   "description": "대학 수업 교안(슬라이드)과 시각 자료(해부도·도식·그래프·시뮬레이션)를 HTML 한 파일로 만든다. 교수가 준 지난 교안·교재가 있으면 그 모양과 숫자를 따른다.",
   "author": {
     "name": "Room 821 Inc.",

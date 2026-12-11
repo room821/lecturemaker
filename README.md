@@ -41,7 +41,7 @@ codex plugin add lecture-sim@room821
 
 ```
 npx skills add room821/lecturemaker -g
-npx skills add room821/lecture-simulator -g
+npx skills add https://github.com/room821/lecturemaker/tree/main/lecture-sim -g
 ```
 
 ### 업데이트
@@ -87,7 +87,7 @@ npx skills add room821/lecture-simulator -g
 | 쓰는 곳 | 올리는 파일과 곳 | 부르는 법 |
 |---|---|---|
 | Gemini(웹·Mac 앱) | `lecture-deck-gemini.zip` → 맞춤설정 → 스킬 → 만들기 → 업로드 | 입력창에 `@lecture-deck`을 붙여 요청 |
-| ChatGPT(스킬 메뉴가 있는 계정) | `lecture-deck.zip` → 스킬 → 추가 → 컴퓨터에서 업로드 | 위쪽을 Work로 바꾸고 입력창 `+`에서 lecture deck 고르기 |
+| ChatGPT(스킬 메뉴가 있는 계정) | `lecture-deck.zip` → 스킬 → 추가 → 컴퓨터에서 업로드 → 카드 옆 `+`로 설치 | 위쪽을 Work로 바꾸고 요청. Chat에서는 스킬 대신 그림을 그려요 |
 | ChatGPT(스킬 메뉴가 없는 계정) | `lecture-deck-chat.md`와 `lecture-deck-chat-code.zip`을 프로젝트 파일로 | 그 프로젝트에서 요청 |
 
 </details>
