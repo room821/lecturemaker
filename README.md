@@ -145,7 +145,7 @@ bash scripts/build_plugin.sh
 # → dist/phedy-lecture.zip(두 스킬 묶음), dist/lecture-deck.zip, dist/lecture-sim.zip, Gemini용 *-gemini.zip, ChatGPT용 지시문과 코드 zip
 ```
 
-Gemini 공유 링크는 회사 계정(marketing@room821.im) Drive의 스킬 파일을 가리켜요. 그 계정의 Gemini 스킬 화면에서 고치거나 「스킬 바꾸기」로 새 `*-gemini.zip`을 올리면, 링크로 추가한 사람에게 저절로 반영돼요.
+Gemini 공유 링크는 회사 계정(marketing@room821.im) Drive의 스킬 파일을 가리켜요. 그 계정의 Gemini 스킬 화면에서 고치거나 「스킬 바꾸기」로 새 `*-gemini.zip`을 올리면, 링크와 Drive 파일은 그대로고 링크로 추가한 사람에게 저절로 반영돼요. 바꾼 뒤 그 계정 목록에서 스킬이 「설치됨」에서 빠질 수 있으니 「설치」를 다시 눌러 둬요.
 
 ### 로컬에서 고치며 쓰기
 
