@@ -18,7 +18,7 @@ const MAX_BATCH = 20;
 const SUPPORTED_VERSIONS = ["2025-06-18", "2025-03-26", "2024-11-05"];
 
 const INSTRUCTIONS = [
-  "phedy 재료 창고: 수업 시각 자료에 끼워 쓰는 검증된 재료(3D 해부 모형 등)를 찾아 준다.",
+  "phedy 재료 창고: 수업 시각 자료에 끼워 쓰는 재료(과학 실험 기구 명세·계산식·3D 해부 모형 등)를 찾아 준다.",
   "모양 자체가 정답인 주제(장기·뼈 등)를 시각 자료로 만들 때는 직접 그리기 전에 search_materials 로 찾고, 찾으면 get_material 로 주소와 쓰는 법을 받아 주소를 바꾸지 말고 그대로 쓴다.",
   "모형 항목의 notes_ko 는 그 모형의 쓰는 법이다. 읽고 그대로 따른다. 출처(credit)는 화면 아래에 작게 표기한다.",
   "찾지 못하면 직접 도식으로 그리되 실물 모형이 아니라고 적는다.",
@@ -31,10 +31,10 @@ const TOOLS = [
     name: "search_materials",
     title: "수업 재료 찾기",
     description:
-      "해부·생리 수업용 시각 자료를 만들기 전에 먼저 부른다(심장·뼈대·소화·호흡·뇌·비뇨·눈 등 몸 구조가 나오면 직접 그리기 전에). 다듬어 둔 실물 3D 모형과 쓰는 법이 있다. 주제어로 찾는다(예: '배뇨', '콩팥', '심장 판막'). 결과는 id·제목·과목.",
+      "과학 실험은 science-kit 또는 기구명으로 찾는다. 해부·생리 수업용 시각 자료를 만들기 전에 먼저 부른다(심장·뼈대·소화·호흡·뇌·비뇨·눈 등 몸 구조가 나오면 직접 그리기 전에). 실측·근사·미지원 범위는 상세 응답에서 확인한다. 주제어로 찾는다(예: '배뇨', '콩팥', '심장 판막'). 결과는 id·제목·과목.",
     inputSchema: {
       type: "object",
-      properties: { query: { type: "string", description: "찾을 주제어. 한국어 해부학 용어로 준다(영어 요청이면 옮겨서, 예: lungs -> 허파, nephron -> 네프론)" } },
+      properties: { query: { type: "string", description: "기구명, 실험명, 재료 ID 또는 한국어 해부학 용어로 준다(영어 요청이면 옮겨서, 예: lungs -> 허파, nephron -> 네프론)" } },
       required: ["query"],
     },
     annotations: READ_ONLY,
@@ -88,14 +88,16 @@ export function searchMaterials(catalog, query, limit = 5) {
   const scored = [];
   for (const m of catalog.materials ?? []) {
     if (m.kind === "part") continue;
+    if ((m.unsupported_parts_ko ?? []).some(name => norm(name) && norm(query).includes(norm(name)))) continue;
     const title = norm(`${m.title_ko ?? ""} ${m.title_en ?? ""}`);
     const keys = (m.keywords ?? []).map(norm);
     const parts = (m.parts_ko ?? []).map(norm);
     const subjects = (m.subject_ko ?? []).map(norm);
     let score = 0;
     for (const t of terms) {
+      if (norm(m.id) === t) score += 10;
       if (keys.some((k) => k === t)) score += 3;
-      else if (keys.some((k) => k.includes(t) || t.includes(k))) score += 2;
+      else if (keys.some((k) => (t.length >= 2 && k.includes(t)) || (k.length >= 2 && t.includes(k)))) score += 2;
       if (title.includes(t)) score += 2;
       if (parts.some((p) => p.includes(t))) score += 1;
       if (subjects.some((s) => s === t)) score += 1;
@@ -124,6 +126,9 @@ export function materialDetail(catalog, id) {
     urls: urlsOf(catalog, m),
     parts_ko: m.parts_ko,
     not_included_ko: m.not_included_ko,
+    unsupported_parts_ko: m.unsupported_parts_ko,
+    approx_ko: m.approx_ko,
+    coords: m.coords,
     credit: m.credit,
     license: m.license,
     notes_ko: m.notes_ko,
