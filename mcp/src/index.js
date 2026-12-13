@@ -102,12 +102,17 @@ export function searchMaterials(catalog, query, limit = 5) {
       if (parts.some((p) => p.includes(t))) score += 1;
       if (subjects.some((s) => s === t)) score += 1;
     }
-    if (score > 0) scored.push({ m, score });
+    const experiments=(m.experiments ?? []).map(e=>({
+      id:e.id,tools:e.tools,name:e.name,
+      weight:Math.max(0,...e.terms.map(norm).filter(k=>k && norm(query).includes(k)).map(k=>k.length))
+    })).filter(e=>e.weight).sort((a,b)=>b.weight-a.weight);
+    if(experiments.length) score+=12;
+    if (score > 0) scored.push({ m, score, experiments });
   }
   return scored
     .sort((a, b) => b.score - a.score)
     .slice(0, limit)
-    .map(({ m }) => ({ id: m.id, kind: m.kind, title_ko: m.title_ko, subject_ko: m.subject_ko, parts_ko_sample: m.parts_ko?.slice(0, 8) }));
+    .map(({ m, experiments }) => ({ ...(experiments.length ? {experiments:experiments.map(({weight,...item})=>item)} : {}), id: m.id, kind: m.kind, title_ko: m.title_ko, subject_ko: m.subject_ko, parts_ko_sample: m.parts_ko?.slice(0, 8) }));
 }
 
 function urlsOf(catalog, m) {
@@ -124,6 +129,10 @@ export function materialDetail(catalog, id) {
     kind: m.kind,
     title_ko: m.title_ko,
     urls: urlsOf(catalog, m),
+    experiments: m.experiments,
+    assets: m.assets,
+    related: m.related?.map(id=>catalog.materials.find(x=>x.id===id)).filter(Boolean)
+      .map(x=>({id:x.id,urls:urlsOf(catalog,x),approx_ko:x.approx_ko})) ,
     parts_ko: m.parts_ko,
     not_included_ko: m.not_included_ko,
     unsupported_parts_ko: m.unsupported_parts_ko,

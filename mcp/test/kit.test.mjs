@@ -14,3 +14,8 @@ test('typed series and guards',()=>{
  assert.equal(assemble(api,{steps:[{id:'a'}],vary:'x'}).sample(3).y,6);
  assert.throws(()=>assemble(api,{steps:[{id:'a'},{id:'a',from:'y'}],vary:'x'}));
 });
+test('model routing and material dependencies',()=>{
+ const c={cdn_base:'x',materials:[{id:'kit',experiments:[{id:'a',terms:['진자 주기'],tools:['timer']}],related:['shape']},{id:'shape',files:{module:'foo.js'},ref:'1.16.1'}]};
+ assert.equal(searchMaterials(c,'진자 주기를 측정')[0].experiments[0].id,'a');
+ assert.equal(materialDetail(c,'kit').related[0].urls.module,'x@1.16.1/foo.js');
+});

@@ -17,4 +17,6 @@ const experiment = assemble(api, {
 });
 const series = experiment.sweep([1,5,10,15,20]);
 ```
+위 예시는 계산만 한다. 기구를 사용할 때는 related에서 science-equipment의 모듈을 가져오고 assemble의 두 번째 인자에 geometry를 넣어 매 단계 사양을 검사한다. 5 mL 고정 피펫으로 위의 여러 분취량을 표시하지 않는다. 고정 피펫을 쓰려면 aliquot을 5, final을 50으로 두고 stock을 바꾼다. 모델별 terms는 후보 탐색용이며 여러 단계가 필요한 경우 질문과 측정량으로 최종 선택한다.
+
 분취량 5 mL에서 계산 농도 0.001 mol/L, 흡광도 0.1, 투과율 약 79.43%다. 같은 첫 두 단계만 사용하면 흡광도를 종속 변수로 삼을 수 있다. 수업 목적에 따라 단계와 종속 변수를 정한다.

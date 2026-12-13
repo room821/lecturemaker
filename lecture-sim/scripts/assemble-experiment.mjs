@@ -1,5 +1,5 @@
 // Receives an imported materials module. No CDN, no UI or subject-specific formula.
-export function assemble({kit,run},{steps,vary}){
+export function assemble({kit,run},{steps,vary,geometry}){
  if(!steps?.length)throw new Error('계산 단계 필요');
  const chain=steps.map(({id,values={},from},i)=>{
   const model=kit.models.find(m=>m.id===id);
@@ -19,6 +19,7 @@ export function assemble({kit,run},{steps,vary}){
   const trace=[];
   for(const {model,from,values} of chain){
    const result=run(model.id,{...values,[from??vary]:from?trace.at(-1).value:x});
+   if(geometry)for(const id of model.tools??[])geometry.checkFit(id,result.inputs);
    trace.push(result);
   }
   return {x,y:trace.at(-1).value,trace,origin:'calculated'};
