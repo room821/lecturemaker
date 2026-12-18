@@ -60,7 +60,7 @@ test("initialize answers with server info and instructions", async () => {
   stubFetch();
   const out = await rpc("initialize", { protocolVersion: "2025-06-18" });
   assert.equal(out.result.protocolVersion, "2025-06-18");
-  assert.deepEqual(out.result.serverInfo, { name: "phedy", version: "1.1.1" });
+  assert.deepEqual(out.result.serverInfo, { name: "phedy", version: "1.1.2" });
   assert.match(out.result.instructions, /search_materials/);
 });
 
@@ -112,15 +112,21 @@ test("GET on /mcp is 405 and other paths are 404", async () => {
   assert.equal((await worker.fetch(new Request("https://mcp.phedy.ai/zzz"), env())).status, 404);
 });
 
-test("history phrase does not match an anatomy title or part by one syllable", () => {
+test("industrial history phrase does not match unrelated anatomy", () => {
   const catalog = {
     materials: [{
       id: "conduction",
       kind: "model3d",
       title_ko: "굴심방결절",
       parts_ko: ["굴심방결절"],
+    }, {
+      id: "digestive",
+      kind: "model3d",
+      title_ko: "소화계통",
+      keywords: ["공장"],
     }],
   };
   assert.deepEqual(searchMaterials(catalog, "루이스 하인 굴 통조림 공장 사료"), []);
   assert.equal(searchMaterials(catalog, "굴")[0].id, "conduction");
+  assert.equal(searchMaterials(catalog, "소화계통 공장")[0].id, "digestive");
 });

@@ -83,7 +83,10 @@ async function fetchJson(url) {
 const norm = (s) => String(s).toLowerCase().replace(/\s+/g, "");
 
 export function searchMaterials(catalog, query, limit = 5) {
-  const terms = String(query).split(/[\s,·/]+/).map(norm).filter(Boolean);
+  const tokens = String(query).split(/[\s,·/]+/).map(norm).filter(Boolean);
+  // 공장 means both factory and jejunum in Korean.
+  const industrialContext = /통조림|제조|산업|노동|작업장/.test(norm(query));
+  const terms = industrialContext ? tokens.filter((term) => term !== "공장") : tokens;
   if (!terms.length) return [];
   const scored = [];
   for (const m of catalog.materials ?? []) {
@@ -196,7 +199,7 @@ export async function handleMessage(msg) {
       return ok(id, {
         protocolVersion: SUPPORTED_VERSIONS.includes(asked) ? asked : SUPPORTED_VERSIONS[0],
         capabilities: { tools: {} },
-        serverInfo: { name: "phedy", version: "1.1.1" },
+        serverInfo: { name: "phedy", version: "1.1.2" },
         instructions: INSTRUCTIONS,
       });
     }
