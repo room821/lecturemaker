@@ -120,7 +120,9 @@ export function searchMaterials(catalog, query, limit = 5) {
 }
 
 function urlsOf(catalog, m) {
-  const base = String(catalog.cdn_base).replace(/\/+$/, "");
+  const base = m.distribution === "github"
+    ? "https://cdn.jsdelivr.net/gh/room821/phedy-materials"
+    : String(catalog.cdn_base).replace(/\/+$/, "");
   return Object.fromEntries(Object.entries(m.files ?? {}).map(([k, p]) => [k, `${base}@${m.ref}/${String(p).replace(/^\/+/, "")}`]));
 }
 
@@ -199,7 +201,7 @@ export async function handleMessage(msg) {
       return ok(id, {
         protocolVersion: SUPPORTED_VERSIONS.includes(asked) ? asked : SUPPORTED_VERSIONS[0],
         capabilities: { tools: {} },
-        serverInfo: { name: "phedy", version: "1.1.2" },
+        serverInfo: { name: "phedy", version: "1.1.3" },
         instructions: INSTRUCTIONS,
       });
     }

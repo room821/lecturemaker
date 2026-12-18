@@ -60,7 +60,7 @@ test("initialize answers with server info and instructions", async () => {
   stubFetch();
   const out = await rpc("initialize", { protocolVersion: "2025-06-18" });
   assert.equal(out.result.protocolVersion, "2025-06-18");
-  assert.deepEqual(out.result.serverInfo, { name: "phedy", version: "1.1.2" });
+  assert.deepEqual(out.result.serverInfo, { name: "phedy", version: "1.1.3" });
   assert.match(out.result.instructions, /search_materials/);
 });
 
@@ -129,4 +129,18 @@ test("industrial history phrase does not match unrelated anatomy", () => {
   assert.deepEqual(searchMaterials(catalog, "루이스 하인 굴 통조림 공장 사료"), []);
   assert.equal(searchMaterials(catalog, "굴")[0].id, "conduction");
   assert.equal(searchMaterials(catalog, "소화계통 공장")[0].id, "digestive");
+});
+
+test("GitHub-distributed viewer keeps the main model pinned to npm", async () => {
+  const { materialDetail } = await import("../src/index.js");
+  const catalog = {
+    cdn_base: "https://cdn.jsdelivr.net/npm/phedy-materials",
+    materials: [
+      { id: "kidney", ref: "1.14.0", files: { model: "kidney.js" }, use_with: "viewer" },
+      { id: "viewer", ref: "viewer-1.16.2", distribution: "github", files: { module: "viewer.js" } },
+    ],
+  };
+  const detail = materialDetail(catalog, "kidney");
+  assert.equal(detail.urls.model, "https://cdn.jsdelivr.net/npm/phedy-materials@1.14.0/kidney.js");
+  assert.equal(detail.useWith.urls.module, "https://cdn.jsdelivr.net/gh/room821/phedy-materials@viewer-1.16.2/viewer.js");
 });
