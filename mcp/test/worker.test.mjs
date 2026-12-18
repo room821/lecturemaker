@@ -1,3 +1,4 @@
+import { searchMaterials } from "../src/index.js";
 // node --test mcp/test/*.test.mjs
 import assert from "node:assert/strict";
 import { test } from "node:test";
@@ -59,7 +60,7 @@ test("initialize answers with server info and instructions", async () => {
   stubFetch();
   const out = await rpc("initialize", { protocolVersion: "2025-06-18" });
   assert.equal(out.result.protocolVersion, "2025-06-18");
-  assert.deepEqual(out.result.serverInfo, { name: "phedy", version: "1.1.0" });
+  assert.deepEqual(out.result.serverInfo, { name: "phedy", version: "1.1.1" });
   assert.match(out.result.instructions, /search_materials/);
 });
 
@@ -109,4 +110,17 @@ test("unknown method is -32601, notifications get 202, bad json is 400", async (
 test("GET on /mcp is 405 and other paths are 404", async () => {
   assert.equal((await worker.fetch(new Request("https://mcp.phedy.ai/mcp"), env())).status, 405);
   assert.equal((await worker.fetch(new Request("https://mcp.phedy.ai/zzz"), env())).status, 404);
+});
+
+test("history phrase does not match an anatomy title or part by one syllable", () => {
+  const catalog = {
+    materials: [{
+      id: "conduction",
+      kind: "model3d",
+      title_ko: "굴심방결절",
+      parts_ko: ["굴심방결절"],
+    }],
+  };
+  assert.deepEqual(searchMaterials(catalog, "루이스 하인 굴 통조림 공장 사료"), []);
+  assert.equal(searchMaterials(catalog, "굴")[0].id, "conduction");
 });

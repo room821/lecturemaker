@@ -95,11 +95,12 @@ export function searchMaterials(catalog, query, limit = 5) {
     const subjects = (m.subject_ko ?? []).map(norm);
     let score = 0;
     for (const t of terms) {
+      const partial = t.length >= 2 || terms.length === 1;
       if (norm(m.id) === t) score += 10;
       if (keys.some((k) => k === t)) score += 3;
-      else if (keys.some((k) => (t.length >= 2 && k.includes(t)) || (k.length >= 2 && t.includes(k)))) score += 2;
-      if (title.includes(t)) score += 2;
-      if (parts.some((p) => p.includes(t))) score += 1;
+      else if (keys.some((k) => (t.length >= 2 && k.includes(t)) || (partial && k.length >= 2 && t.includes(k)))) score += 2;
+      if (partial && title.includes(t)) score += 2;
+      if (partial && parts.some((p) => p.includes(t))) score += 1;
       if (subjects.some((s) => s === t)) score += 1;
     }
     const experiments=(m.experiments ?? []).map(e=>({
@@ -195,7 +196,7 @@ export async function handleMessage(msg) {
       return ok(id, {
         protocolVersion: SUPPORTED_VERSIONS.includes(asked) ? asked : SUPPORTED_VERSIONS[0],
         capabilities: { tools: {} },
-        serverInfo: { name: "phedy", version: "1.1.0" },
+        serverInfo: { name: "phedy", version: "1.1.1" },
         instructions: INSTRUCTIONS,
       });
     }
