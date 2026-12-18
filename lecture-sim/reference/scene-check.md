@@ -103,3 +103,11 @@ manualEvidence를 선언한 장면마다 look.md의 위험 <at> 판독, 위험 <
 예를 들어 관찰 계획은 {"observations":[{"relation":"수직 입사와 비스듬한 입사의 진행각을 대조한다","risk":true,"states":["oblique","normal"],"checks":[{"target":"#angle","field":"number","values":[20,0]}]}]}처럼 쓴다. #angle은 각 장면에서 화면에 실제 표시되는 값이어야 한다. field는 number, text, action 중 하나다. action은 해당 target의 실행 단계 종류(예: click, observe가 아닌 실제 조작)를 지정한다.
 
 도형의 화면 경계가 영역 안에 있어야 할 때 visual에 {"kind":"boundsInside","other":"#wet","tolerance":0}을 넣는다. SVG와 HTML의 최종 표시 경계를 사용하며 그림자·필터 번짐·가림은 별도로 직접 확인한다. 최초 실패 상태 그대로 오류본과 수정본을 실행한다. 대기 시간이 핵심이면 시나리오에 deterministicClock: true를 지정하고 동일한 waitMs를 사용한다. 다른 시점을 추가할 수 있어도 실패 시점 검사를 옮기지 않는다.
+
+단면의 직접 선택에는 `evidenceMode: "cut-pick"`을 쓴다. 두 곳 이상에서 `{"action":"click","target":"#model canvas","point":[0.55,0.40],"expect":[{"target":"#picked","text":"콩팥속질"}]}`처럼 요소 왼쪽 위 기준 [가로, 세로] 비율과 예상 표시명을 묶는다. 실제 마우스·터치 경로를 사용한다. 비율의 근거는 실제 캡처에서 정한다.
+
+사료·작품 원본의 최소 획을 비교한다면 `evidenceMode: "source-detail"`을 쓰고 직접 판독하는 coverage에 `"sourceDetails":[{"id":"upper","target":"#strip0"},{"id":"middle","target":"#strip1"}]`처럼 필요한 모든 구역을 연결한다. `--require-evidence`는 PC·폰 캡처와 구역별로 읽은 획의 기록을 요구한다. 브라우저는 사진의 실제 역사적 의미나 획의 가독성을 자동으로 판정하지 않는다.
+
+HTML 머리말에 `<!-- 핵심 근거: cut-pick -->` 또는 `<!-- 핵심 근거: source-detail -->`를 적으면, 해당 시나리오와 화면 증거를 빠뜨린 실행을 검사기가 차단한다.
+휴대폰에서 같은 구조의 화면상 위치가 달라지면 실제 휴대폰 캡처를 기준으로 `phonePoint`를 추가한다. 두 크기 모두 서로 다른 점에서 서로 다른 이름이 나와야 한다.
+원본 관찰 후 정답을 펼치는 조작은 스크롤 뒤에 둘 수 있다. 이때 처음 화면의 판독 근거는 각각 `inViewport`로 확인하고 펼침 자체는 다음 단계에서 검사한다.

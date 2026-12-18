@@ -130,12 +130,15 @@ export const LOOK_QUESTIONS = [
   '재생 장면(motion-NN.png)을 순서대로 넘겨 보면 막히는 순간이 충분히 오래 보이나요? 갑자기 서거나 빨라지는 곳, 도식과 3D가 어긋나는 곳, 너무 빨라 못 보는 순간이 있나요? 움직임이 필요한 관계와 멈춰 볼 순간을 짚어요. 정지·비교를 택했다면 입력 뒤 저절로 일어나는 변화가 학습에 필요한지, 그 방식을 선택해도 어떤 근거가 남는지 적어요.',
 ];
 export function lookGate(shotsDir, html, { requireEvidence = false, scene } = {}) {
+  const details = scene?.coverage?.flatMap(entry => (entry.sourceDetails ?? []).map(detail => ({
+    ...detail, at: entry.at,
+  }))) ?? [];
   const manualStages = [...new Set(scene?.coverage?.filter(e => e.manualEvidence).map(e => e.at) ?? [])];
   const hash = createHash('sha256').update(html).digest('hex').slice(0, 12);
   const p = path.join(shotsDir, 'look.md');
   const template = () => [`# 찍은 화면 보고 적기`, `파일: ${hash}`, '',
     `이 폴더의 뷰포트 캡처(*-viewport.png)와 페이지 전체·재생 장면을 이미지 보는 도구로 열고(파일 이름만 보고 적지 않음) 아래에 답을 적어요. 「아니요」나 고칠 곳이 나오면 고치고 다시 찍어요.`, '',
-    ...(requireEvidence ? ['근거 직접 확인: 미확인', '재설계 필요: 미판정', '학생 과제 수행: 미확인', '수업 사용: 보류', '변경 분류:', ...manualStages.flatMap(at => [`위험 ${at} 판독:`, `위험 ${at} PC:`, `위험 ${at} 폰:`]), '틀린 설명:', '타당한 설명:', '구별 조건과 두 예측:', '실제로 읽은 결과:', 'PC 캡처:', '폰 캡처:', ''] : []),
+    ...(requireEvidence ? ['근거 직접 확인: 미확인', '재설계 필요: 미판정', '학생 과제 수행: 미확인', '수업 사용: 보류', '변경 분류:', ...manualStages.flatMap(at => [`위험 ${at} 판독:`, `위험 ${at} PC:`, `위험 ${at} 폰:`]), ...details.flatMap(({ id }) => [`원본 ${id} PC 획:`, `원본 ${id} 폰 획:`]), '틀린 설명:', '타당한 설명:', '구별 조건과 두 예측:', '실제로 읽은 결과:', 'PC 캡처:', '폰 캡처:', ''] : []),
     ...LOOK_QUESTIONS.flatMap((q, i) => [`## ${i + 1}. ${q}`, '', '판정: 미검토', '답:', ''])].join('\n');
   if (!fs.existsSync(p)) { fs.writeFileSync(p, template()); return { level: 'blocker', id: 'SIM-LOOK', message: `${p} 를 만들었어요. 찍은 화면을 열어 보고 질문 ${LOOK_QUESTIONS.length}개에 답을 적은 뒤 다시 돌려요.` }; }
   const body = fs.readFileSync(p, 'utf8');
@@ -161,7 +164,12 @@ export function lookGate(shotsDir, html, { requireEvidence = false, scene } = {}
       });
     });
     const reviewFields = ['초안 유지', '검사 보완', '표시·구현 수정', '관찰 구성 재설계'];
-    if (!riskConfirmed || field('학생 과제 수행') !== '완료' ||
+    const observedDetails = ['PC', '폰'].every(device => {
+      const values = details.map(({ id }) => field(`원본 ${id} ${device} 획`));
+      return values.every(value => value?.length >= 10 && !/미확인|안 보|흐려|확인 불가/.test(value)) &&
+        new Set(values).size === values.length;
+    });
+    if (!riskConfirmed || !observedDetails || field('학생 과제 수행') !== '완료' ||
         !['적합', '조건부 적합'].includes(field('수업 사용')) || !reviewFields.includes(field('변경 분류'))) {
       return { level: 'blocker', id: 'SIM-LOOK', message: '원래 학생 과제의 수행 및 사용 판정, 변경 분류와 각 직접 판독 장면의 PC·폰 캡처를 확인해요.' };
     }
@@ -253,7 +261,15 @@ async function verifyScene(page, scene, shot) {
         function read(selector) {
           const element = document.querySelector(selector);
           const rect = element?.getBoundingClientRect();
-          const visible = Boolean(rect && (rect.width || rect.height) &&
+          let closedDisclosure = false;
+          for (let parent = element?.parentElement; parent; parent = parent.parentElement) {
+            if (parent instanceof HTMLDetailsElement && !parent.open &&
+                ![...parent.children].find(child => child.tagName === 'SUMMARY')?.contains(element)) {
+              closedDisclosure = true;
+              break;
+            }
+          }
+          const visible = Boolean(!closedDisclosure && rect && (rect.width || rect.height) &&
             getComputedStyle(element).visibility === 'visible');
           const text = visible ? element.innerText ?? element.textContent : '';
           const fits = visible && rect.top >= 0 && rect.left >= 0 &&
@@ -367,7 +383,7 @@ async function verifyScene(page, scene, shot) {
   await first.waitFor({ ...options, state: 'visible' });
   const box = await first.boundingBox(options);
   const viewport = page.viewportSize();
-  if (!inViewport(box)) {
+  if (!inViewport(box) && scene.evidenceMode !== 'source-detail') {
     throw new Error('첫 조작이 첫 화면 안에 온전히 보이지 않음');
   }
   for (const [index, step] of scene.steps.entries()) {
@@ -376,7 +392,19 @@ async function verifyScene(page, scene, shot) {
       await target.waitFor({ ...options, state: 'visible' });
       if (step.action === 'press') await target.press(step.key, options);
       if (step.action === 'click') {
-        if (viewport.width < 500) await target.tap(options);
+        if (step.point) {
+          await target.scrollIntoViewIfNeeded(options);
+          const box = await target.boundingBox(options);
+          if (!box) throw new Error('선택 지점을 담은 화면 요소에 접근할 수 없어요.');
+          const point = viewport.width < 500 ? step.phonePoint ?? step.point : step.point;
+          const x = box.x + box.width * point[0];
+          const y = box.y + box.height * point[1];
+          const reachesTarget = await target.evaluate((element, position) =>
+            element.contains(document.elementFromPoint(position.x, position.y)), { x, y });
+          if (!reachesTarget) throw new Error('지정한 선택 위치가 화면 밖이거나 다른 요소에 가려졌어요.');
+          if (viewport.width < 500) await page.touchscreen.tap(x, y);
+          else await page.mouse.click(x, y);
+        } else if (viewport.width < 500) await target.tap(options);
         else await target.click(options);
       }
       if (step.action === 'drag') await target.dragTo(page.locator(step.to), options);
@@ -440,6 +468,8 @@ export function readScene(file, { requireCoverage = false, requireEvidence = fal
     (step?.action === 'observe' ||
       (typeof step?.target === 'string' && step.target.trim() &&
         (step.action === 'click' || (step.action === 'press' && step.key) || (step.action === 'drag' && step.to)))) &&
+    (step.point === undefined || (step.action === 'click' && point(step.point))) &&
+    (step.phonePoint === undefined || (step.point && point(step.phonePoint))) &&
     targets(step.expect, step.together) && (step.together === undefined || step.together === true) &&
     (step.waitMs === undefined || (step.action === 'observe' && Number.isInteger(step.waitMs) && step.waitMs > 0 && step.waitMs <= 10000)) &&
     (step.holdMs === undefined || (Number.isInteger(step.holdMs) && step.holdMs > 0 && step.holdMs <= 10000)));
@@ -480,6 +510,24 @@ export function readScene(file, { requireCoverage = false, requireEvidence = fal
         throw new Error('조작 자료에는 조작 후 대표 또는 위험 상태를 연결해요.');
       }
     }
+  }
+  if (scene.evidenceMode === 'cut-pick') {
+    const picks = scene.steps.filter(step => step.point && step.expect.some(item => item.text));
+    if (picks.length < 2 || new Set(picks.map(step => String(step.point))).size < 2 ||
+        new Set(picks.map(step => String(step.phonePoint ?? step.point))).size < 2 ||
+        new Set(picks.flatMap(step => step.expect.filter(item => item.text).map(item => item.text))).size < 2) {
+      throw new Error('단면 직접 선택은 서로 다른 화면 위치와 기대 부위 이름을 두 개 이상 검증해요.');
+    }
+  } else if (scene.evidenceMode === 'source-detail') {
+    const marks = (scene.coverage ?? []).flatMap(entry => (entry.sourceDetails ?? []).map(detail => ({ entry, detail })));
+    if (marks.length < 2 || new Set(marks.map(({detail}) => detail?.id)).size !== marks.length ||
+        new Set(marks.map(({detail}) => detail?.target)).size !== marks.length ||
+        marks.some(({entry, detail}) => !entry.manualEvidence || typeof detail?.id !== 'string' ||
+          !/^[\w-]+$/.test(detail.id) || !entry.targets.includes(detail.target))) {
+      throw new Error('원본 세부 비교는 구역마다 고유 id와 화면 근거를 연결하고 직접 판독해요.');
+    }
+  } else if (scene.evidenceMode !== undefined) {
+    throw new Error('evidenceMode는 cut-pick 또는 source-detail이에요.');
   }
   if (plan !== undefined) verifyObservationPlan(scene, plan);
   return scene;
@@ -735,6 +783,11 @@ async function main() {
     } catch (error) {
       findings.push({ level: 'blocker', id: 'SIM-SCENE', message: error.message });
     }
+  }
+  const requiredMode = html.match(/<!--\s*핵심 근거:\s*(cut-pick|source-detail)\s*-->/)?.[1];
+  if (requiredMode && (!requireEvidence || scene?.evidenceMode !== requiredMode)) {
+    findings.push({ level: 'blocker', id: 'SIM-EVIDENCE-MODE',
+      message: `핵심 근거 ${requiredMode}에는 같은 evidenceMode의 시나리오와 --require-evidence 화면 검수가 필요해요.` });
   }
   const input = JSON.stringify({ html, scene, plan, questions: LOOK_QUESTIONS, ...(requireEvidence ? { requireEvidence } : {}) });
   const revision = createHash('sha256').update(input).digest('hex');
