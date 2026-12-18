@@ -21,7 +21,7 @@ const INSTRUCTIONS = [
   "phedy 재료 창고: 수업 시각 자료에 끼워 쓰는 재료(과학 실험 기구 명세·계산식·3D 해부 모형 등)를 찾아 준다.",
   "모양 자체가 정답인 주제(장기·뼈 등)를 시각 자료로 만들 때는 직접 그리기 전에 search_materials 로 찾고, 찾으면 get_material 로 주소와 쓰는 법을 받아 주소를 바꾸지 말고 그대로 쓴다.",
   "모형 항목의 notes_ko 는 그 모형의 쓰는 법이다. 읽고 그대로 따른다. 출처(credit)는 화면 아래에 작게 표기한다.",
-  "찾지 못하면 직접 도식으로 그리되 실물 모형이 아니라고 적는다.",
+  "찾지 못하면 판단에 필요한 교사 제공 자료나 외부 원출처를 확인한다. 검증 가능한 원리를 모식도로 그릴 때는 실물 모형과 구분한다.",
 ].join(" ");
 
 const READ_ONLY = { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false };
@@ -142,7 +142,7 @@ export function materialDetail(catalog, id) {
     license: m.license,
     notes_ko: m.notes_ko,
     usage: m.usage,
-    useWith: part ? { id: part.id, urls: urlsOf(catalog, part), usage: part.usage, notes_ko: part.notes_ko, license: part.license } : null,
+    useWith: part ? { id: part.id, urls: urlsOf(catalog, part), usage: part.usage, notes_ko: part.notes_ko, credit: part.credit, license: part.license } : null,
   };
 }
 
@@ -162,7 +162,7 @@ async function materials(name, args) {
     const hits = searchMaterials(catalog, q);
     if (!hits.length) {
       console.log(JSON.stringify({ event: "materials_search_miss", query: q }));
-      return text({ status: "no_match", query: q, hint: "창고에 없어요. 도식으로 직접 그리고 실물 모형이 아니라고 적어 주세요." });
+      return text({ status: "no_match", query: q, hint: "요청한 재료를 찾지 못했어요. 작품·사료·실측 자료가 관찰 근거라면 교사 제공 자료나 외부 원출처를 확인하세요. 검증 가능한 원리로 설명할 수 있는 경우에는 모식도나 계산 모형을 사용할 수 있어요." });
     }
     return text({ status: "ok", results: hits });
   }
@@ -195,7 +195,7 @@ export async function handleMessage(msg) {
       return ok(id, {
         protocolVersion: SUPPORTED_VERSIONS.includes(asked) ? asked : SUPPORTED_VERSIONS[0],
         capabilities: { tools: {} },
-        serverInfo: { name: "phedy", version: "1.0.0" },
+        serverInfo: { name: "phedy", version: "1.1.0" },
         instructions: INSTRUCTIONS,
       });
     }

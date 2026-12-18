@@ -42,10 +42,8 @@ def check(html):
     mat = re.search(r'<!--[\s\S]*?재료\s*:([\s\S]*?)-->', html[:20000])
     if mat and re.search(r'바탕|\.(?:webp|png|jpe?g)\b|found\d', mat.group(1), re.I) and not re.search(r'data:image/', html) and not USES_MATERIAL.search(html):
         add('꼭', 'SIM-MATERIAL-UNUSED', '「재료:」 줄은 그림을 바탕으로 썼다는데 파일 안에 그림이 없어요 — 실제로 깔거나, 다시 그렸다면 「구성을 따라 코드로 다시 그림」과 요소를 적어요.')
-    if USES_MATERIAL.search(html) and re.search(r'model-viewer/v[4-9]', html) and not re.search(r'\.heartCycle\s*\(|\.pulse\s*\(|\.flow\s*\(', html):
+    if USES_MATERIAL.search(html) and re.search(r'model-viewer/v[4-9]', html) and re.search(r'<!--\s*관찰 방식\s*:\s*과정\s*-->', html) and not re.search(r'\.heartCycle\s*\(|\.pulse\s*\(|\.flow\s*\(', html):
         add('경고', 'SIM-3D-STATIC', '3D 모형을 띄우기만 하고 움직이지 않아요 — 도식과 같은 시간 t 로 pulse·highlight·flow 를 부르는 move3d(t) 를 짜서 3D 도 뛰고 흐르게 해요.')
-    if re.search(r'<svg\b|createElementNS', html) and re.search(r'[\'"]text[\'"]|<text\b', html) and 'fitLabels' not in html and not re.search(r'THREE|webgl', html, re.I):
-        add('경고', 'SIM-STARTER', '시작 파일의 label()·fitLabels 없이 SVG 글자를 그렸어요 — 폰에서 이름표가 겹치기 쉬워요.')
     local = sorted(set(re.findall(r'["\'`]((?!data:|https?:|//)[\w./-]+\.(?:png|jpe?g|webp|gif))["\'`]', html, re.I)))
     if local:
         add('꼭', 'SIM-LOCAL-ASSET', f'그림이 파일 밖에 있어요({", ".join(local[:3])}) — python3 tools/inline_assets.py 결과.html 로 파일 안에 넣어요.')

@@ -72,7 +72,7 @@ npx skills add room821/lecture-simulator -g
 <details>
 <summary>ChatGPT·Gemini 웹에서 쓰려면</summary>
 
-Gemini는 링크를 열어 「스킬 추가」를 누르면 돼요. 새 판도 저절로 받아요. ChatGPT는 [릴리스](https://github.com/room821/lecture-simulator/releases/latest) 파일을 올려요.
+Gemini는 링크를 열어 「스킬 추가」를 누르면 돼요. 새 판도 저절로 받아요. ChatGPT는 [릴리스](https://github.com/room821/lecturemaker/releases/latest) 파일을 올려요.
 
 | 쓰는 곳 | 올리는 파일과 곳 | 부르는 법 |
 |---|---|---|

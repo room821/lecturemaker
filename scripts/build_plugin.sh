@@ -47,7 +47,7 @@ copy_skill "$DECK_DIR" lecture-deck \
 # 시각 자료: 개발용 갤러리(index.html)는 넣지 않는다
 copy_skill "$SIM_DIR" lecture-sim \
   SKILL.md LICENSE reference '?catalogs' '?schemas' '?labs' examples '?tools' \
-  '?scripts/build_sim.mjs' scripts/check_sim.mjs
+  '?scripts/build_sim.mjs' scripts/check_sim.mjs scripts/assemble-experiment.mjs
 
 # 묶음용 plugin.json 은 plugin/plugin.json 에 둔다(.claude-plugin/ 안에 두면 Claude 앱 마켓이 「중첩 plugin.json」으로 lecture-deck 을 건너뜀)
 mkdir -p "$STAGE/phedy-lecture/.claude-plugin"

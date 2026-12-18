@@ -41,6 +41,11 @@ def frontmatter(skill_md: Path) -> tuple[str, str]:
 def render(root: Path) -> dict[Path, str]:
     name, desc = frontmatter(root / "SKILL.md")
     manifest = {"name": name, "description": desc, "skills": "./.codex-plugin/skills/"}
+    claude_manifest = root / ".claude-plugin" / "plugin.json"
+    if claude_manifest.exists():
+        version = json.loads(claude_manifest.read_text(encoding="utf-8")).get("version")
+        if version:
+            manifest["version"] = version
     if (root / ".mcp.json").exists():
         manifest["mcpServers"] = "./.mcp.json"
     pointer = f"---\nname: {name}\ndescription: {desc}\n---\n" + BODY.format(name=name)

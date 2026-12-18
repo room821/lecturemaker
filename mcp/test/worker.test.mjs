@@ -59,7 +59,7 @@ test("initialize answers with server info and instructions", async () => {
   stubFetch();
   const out = await rpc("initialize", { protocolVersion: "2025-06-18" });
   assert.equal(out.result.protocolVersion, "2025-06-18");
-  assert.equal(out.result.serverInfo.name, "phedy");
+  assert.deepEqual(out.result.serverInfo, { name: "phedy", version: "1.1.0" });
   assert.match(out.result.instructions, /search_materials/);
 });
 
@@ -82,10 +82,12 @@ test("search_materials finds models, not parts", async () => {
   assert.deepEqual(body.results.map((x) => x.id), ["heart-3d"]);
 });
 
-test("search_materials miss says to draw it", async () => {
+test("search_materials miss routes primary sources and explanatory models", async () => {
   stubFetch();
   const body = JSON.parse((await call("search_materials", { query: "콩팥" })).content[0].text);
   assert.equal(body.status, "no_match");
+  assert.match(body.hint, /외부 원출처/);
+  assert.match(body.hint, /계산 모형/);
 });
 
 test("get_material builds pinned jsDelivr urls with its part", async () => {
